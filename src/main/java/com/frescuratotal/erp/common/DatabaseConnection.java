@@ -4,50 +4,57 @@
  */
 package com.frescuratotal.erp.common;
 
-// Clases de Java que necesitamos para trabajar con bases de datos (JDBC)
-import java.sql.Connection;      // Representa la conexión abierta con la base de datos
-import java.sql.DriverManager;   // Es el "gestor" que crea conexiones usando el driver de MySQL
-import java.sql.SQLException;    // Error que ocurre cuando algo falla con la base de datos
+import java.io.IOException;
+import java.io.InputStream;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.SQLException;
+import java.util.Properties;
 
-
+/**
+ * Clase encargada de conectar el programa con la base de datos.
+ *
+ * Usa el patrón SINGLETON: en toda la aplicación existe un solo objeto
+ * de esta clase. Los datos de conexión NO están escritos en el código:
+ * se leen del archivo db.properties, que Git ignora, para no exponer
+ * la contraseña en el repositorio.
+ *
+ * @author Luisa Fernanda Caicedo Florez
+ */
 public class DatabaseConnection {
 
-    // ----- DATOS DE CONEXIÓN -----
-    // "static" = pertenecen a la clase, no a un objeto.
-    // "final" = son constantes, no cambian mientras el programa corre.
-
-    // URL de la base de datos. Cada parte significa:
-    //  jdbc:mysql://   -> usamos el driver de MySQL
-    //  127.0.0.1       -> la base de datos está en este mismo computador
-    //  3306            -> puerto por donde MySQL recibe conexiones
-    //  erp_frescura_total -> nombre de la base de datos que creó el script
-    //  useSSL=false    -> sin cifrado, porque es una conexión local de pruebas
-    //  serverTimezone  -> zona horaria, para que las fechas se guarden bien
-    
-    private static final String URL =
-            "jdbc:mysql://127.0.0.1:3306/erp_frescura_total?useSSL=false&serverTimezone=America/Bogota";
-
-    // Usuario de la base de datos (XAMPP trae "root" por defecto)
-    private static final String USER = "root";
-
-    // Contraseña (XAMPP trae la contraseña vacía por defecto)
-    private static final String PASSWORD = "";
-
-    // ----- PATRÓN SINGLETON -----
-
-    // Aquí se guarda la única instancia de la clase.
-    // Empieza en null porque todavía no se ha creado.
+    // Única instancia de la clase (empieza en null hasta que se pide la primera vez)
     private static DatabaseConnection instance;
 
-    // El constructor es PRIVADO: nadie desde afuera puede escribir
-    // "new DatabaseConnection()". Esto obliga a usar getInstance().
+    // Datos de conexión leídos del archivo de configuración
+    private final String url;
+    private final String user;
+    private final String password;
+
+    // Constructor PRIVADO: nadie desde afuera puede hacer "new DatabaseConnection()"
     private DatabaseConnection() {
+        Properties properties = new Properties();
+
+        // Busca db.properties dentro de src/main/resources
+        // (Maven lo copia automáticamente al compilar)
+        try (InputStream input = DatabaseConnection.class.getResourceAsStream("/db.properties")) {
+            if (input == null) {
+                throw new IllegalStateException(
+                        "db.properties not found. Copy db.properties.example to "
+                        + "db.properties and write your credentials.");
+            }
+            properties.load(input);
+        } catch (IOException e) {
+            throw new IllegalStateException("Could not read db.properties", e);
+        }
+
+        // Guarda cada dato leído del archivo
+        this.url = properties.getProperty("db.url");
+        this.user = properties.getProperty("db.user");
+        this.password = properties.getProperty("db.password");
     }
 
-    /**
-     * Devuelve la única instancia de la clase.
-     * Si todavía no existe, la crea. Si ya existe, devuelve la misma.
-     */
+    // Devuelve la única instancia; si todavía no existe, la crea
     public static DatabaseConnection getInstance() {
         if (instance == null) {
             instance = new DatabaseConnection();
@@ -55,14 +62,9 @@ public class DatabaseConnection {
         return instance;
     }
 
-    /**
-     * Abre una conexión nueva con la base de datos y la devuelve.
-     *
-     * "throws SQLException" avisa que este método puede fallar
-     * (por ejemplo, si MySQL está apagado o la clave es incorrecta),
-     * y quien lo llame debe manejar ese error.
-     */
+    // Abre y devuelve una conexión nueva con la base de datos.
+    // "throws SQLException" avisa que puede fallar (MySQL apagado, clave incorrecta...)
     public Connection getConnection() throws SQLException {
-        return DriverManager.getConnection(URL, USER, PASSWORD);
+        return DriverManager.getConnection(url, user, password);
     }
 }

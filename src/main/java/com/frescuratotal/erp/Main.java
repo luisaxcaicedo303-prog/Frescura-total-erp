@@ -17,7 +17,7 @@ public class Main {
     public static void main(String[] args) {
 
         // Intentamos abrir una conexión con la base de datos.
-        // "try-with-resources": el paréntesis del try abre la conexión
+        // "try-with-resources": el paréntesis del try abre la conexion
         // y Java la CIERRA automáticamente al terminar el bloque,
         // así no dejamos conexiones abiertas sin necesidad.
         try (Connection connection = DatabaseConnection.getInstance().getConnection()) {
