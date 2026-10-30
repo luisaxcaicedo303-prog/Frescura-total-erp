@@ -2,7 +2,12 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
  * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
  */
+
 package com.frescuratotal.erp.common;
+/**
+ *
+ * @author LUISA CAICEDO
+ */
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -12,58 +17,59 @@ import java.sql.SQLException;
 import java.util.Properties;
 
 /**
- * Clase encargada de conectar el programa con la base de datos.
- *
- * Usa el patrón SINGLETON: en toda la aplicación existe un solo objeto
- * de esta clase. Los datos de conexión NO están escritos en el código:
- * se leen del archivo db.properties, que Git ignora, para no exponer
- * la contraseña en el repositorio.
- *
- * @author Luisa Fernanda Caicedo Florez
+ * Conecta el programa con la base de datos
+ * Usa Singleton para que solo exista un objeto de esta clase
+ * Los datos de conexion vienen de db.properties para no dejar la clave en el codigo
  */
 public class DatabaseConnection {
 
-    // Única instancia de la clase (empieza en null hasta que se pide la primera vez)
+    // el unico objeto de esta clase
     private static DatabaseConnection instance;
 
-    // Datos de conexión leídos del archivo de configuración
+    // datos de conexion leidos de db.properties
     private final String url;
     private final String user;
     private final String password;
 
-    // Constructor PRIVADO: nadie desde afuera puede hacer "new DatabaseConnection()"
+    // privado para que nadie pueda hacer new DatabaseConnection()
     private DatabaseConnection() {
         Properties properties = new Properties();
 
-        // Busca db.properties dentro de src/main/resources
-        // (Maven lo copia automáticamente al compilar)
+        // busca db.properties en src/main/resources
         try (InputStream input = DatabaseConnection.class.getResourceAsStream("/db.properties")) {
             if (input == null) {
                 throw new IllegalStateException(
                         "db.properties not found. Copy db.properties.example to "
-                        + "db.properties and write your credentials.");
+                        + "db.properties and write your login data.");
             }
             properties.load(input);
         } catch (IOException e) {
             throw new IllegalStateException("Could not read db.properties", e);
         }
 
-        // Guarda cada dato leído del archivo
+        // revisa que esten los tres datos
+        if (properties.getProperty("db.url") == null
+                || properties.getProperty("db.user") == null
+                || properties.getProperty("db.password") == null) {
+            throw new IllegalStateException(
+                    "db.properties needs db.url, db.user and db.password");
+        }
+
         this.url = properties.getProperty("db.url");
         this.user = properties.getProperty("db.user");
         this.password = properties.getProperty("db.password");
     }
 
-    // Devuelve la única instancia; si todavía no existe, la crea
-    public static DatabaseConnection getInstance() {
+    // devuelve el unico objeto y lo crea la primera vez
+    // synchronized para que dos hilos no creen dos objetos
+    public static synchronized DatabaseConnection getInstance() {
         if (instance == null) {
             instance = new DatabaseConnection();
         }
         return instance;
     }
 
-    // Abre y devuelve una conexión nueva con la base de datos.
-    // "throws SQLException" avisa que puede fallar (MySQL apagado, clave incorrecta...)
+    // abre una conexion nueva con la base de datos
     public Connection getConnection() throws SQLException {
         return DriverManager.getConnection(url, user, password);
     }

@@ -284,34 +284,3 @@ CREATE TABLE ventas_ruta (
     INDEX idx_venta (id_venta)
 ) ENGINE=InnoDB;
 
--- DATOS INICIALES (SOLO CATÁLOGOS ESENCIALES)
-
-INSERT INTO estados_lote (nombre, descripcion) VALUES
-('Disponible', 'Lote disponible para venta'),
-('Proximo a Vencer', 'Lote próximo a vencer (7 días o menos)'),
-('Vencido', 'Lote vencido, no apto para venta'),
-('En Cuarentena', 'Lote en cuarentena pendiente de inspección');
-
-INSERT INTO tipos_cliente (nombre, descripcion) VALUES
-('Mayorista', 'Cliente que compra en grandes cantidades'),
-('Minorista', 'Cliente que compra en pequeñas cantidades');
-
-INSERT INTO estados_venta (nombre, descripcion) VALUES
-('Registrada', 'Venta registrada, pendiente de preparación'),
-('En Preparacion', 'Pedido en preparación para despacho'),
-('En Transito', 'Pedido en tránsito hacia el cliente'),
-('Entregada', 'Pedido entregado al cliente'),
-('Cancelada', 'Venta cancelada');
-
-INSERT INTO informacion_empresa (nombre_empresa, nit, direccion, ciudad, telefono, email) VALUES
-('Frescura Total S.A.S.', '900123456-7', 'Calle 123 #45-67', 'Bogotá', '(601) 234-5678', 'contacto@frescuratotal.com');
-
-INSERT INTO categorias_producto (nombre, descripcion) VALUES
-('Frutas', 'Frutas frescas'),
-('Verduras', 'Verduras y hortalizas'),
-('Lacteos', 'Productos lácteos'),
-('Carnes', 'Carnes y derivados'),
-('Granos', 'Granos y cereales'),
-('Bebidas', 'Bebidas y líquidos'),
-('Enlatados', 'Productos enlatados'),
-('Panaderia', 'Productos de panadería');
