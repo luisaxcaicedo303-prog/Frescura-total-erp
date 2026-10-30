@@ -9,7 +9,7 @@ import java.math.BigDecimal;
 /**
  * Un producto de la bodega
  *
- * @author Luisa Fernanda Caicedo Florez
+ * @author LUISA CAICEDO
  */
 public class Product {
 

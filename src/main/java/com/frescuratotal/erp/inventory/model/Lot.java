@@ -32,7 +32,7 @@ public class Lot {
     private BigDecimal purchasePrice;      // precio_compra
     private BigDecimal salePrice;          // precio_venta
     private String aisle;                  // pasillo
-    private String shelf;                 // estante
+    private String shelf;                  // estante
     private LotStatus status;              // id_estado
 
     
@@ -66,17 +66,23 @@ public class Lot {
     }
 
     
-    // se puede vender si tiene stock y esta disponible o por vencer
+    
+    // Se puede vender si tiene existencias, no está vencido
+    // y su estado es Disponible o Próximo a Vencer.
     public boolean isSellable() {
+
+        if (status == null || quantity == null || expirationDate == null) {
+            return false;
+        }
+
         boolean sellableStatus = status == LotStatus.AVAILABLE
                 || status == LotStatus.NEAR_EXPIRY;
 
         return sellableStatus
-                && quantity != null
                 && quantity.compareTo(BigDecimal.ZERO) > 0
-                && expirationDate != null
                 && !isExpired();
     }
+
     
     
     

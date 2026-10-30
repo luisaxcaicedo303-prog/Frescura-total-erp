@@ -184,6 +184,32 @@ INSERT INTO productos (nombre, descripcion, id_categoria, unidad_medida, precio_
 ('Galletas', 'Galletas fresco o empacado para comercializacion', 1, 'unidad', 20899.5),
 ('Tostadas', 'Tostadas fresco o empacado para comercializacion', 2, 'unidad', 21275.0);
 
+-- USE erp_frescura_total;
+
+-- START TRANSACTION;
+
+-- UPDATE productos
+-- SET id_categoria = CASE
+--    WHEN id_producto BETWEEN 1 AND 10 THEN 1
+--    WHEN id_producto BETWEEN 11 AND 20 THEN 2
+--    WHEN id_producto BETWEEN 21 AND 25 THEN 3
+--    WHEN id_producto BETWEEN 26 AND 30 THEN 4
+--    WHEN id_producto BETWEEN 31 AND 35 THEN 5
+--    WHEN id_producto BETWEEN 36 AND 40 THEN 6
+--    WHEN id_producto BETWEEN 41 AND 45 THEN 7
+--    WHEN id_producto BETWEEN 46 AND 50 THEN 8
+-- END
+-- WHERE id_producto BETWEEN 1 AND 50;
+
+-- SELECT
+-- p.id_producto,
+--   p.nombre AS producto,
+--    c.nombre AS categoria
+-- FROM productos p
+--INNER JOIN categorias_producto c
+ --   ON p.id_categoria = c.id_categoria
+-- ORDER BY p.id_producto;
+
 -- Se relaciona cada producto con un proveedor.
 
 INSERT INTO productos_proveedor (id_proveedor, id_producto) VALUES
