@@ -1,29 +1,113 @@
+
 <?xml version="1.0" encoding="UTF-8"?>
-<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+         https://maven.apache.org/xsd/maven-4.0.0.xsd">
+
     <modelVersion>4.0.0</modelVersion>
+
     <groupId>com.frescuratotal</groupId>
     <artifactId>FrescuraTotalERP</artifactId>
     <version>1.0-SNAPSHOT</version>
     <packaging>jar</packaging>
-    
 
-<!-- Propiedades de configuración del proyecto -->
+    <!-- Configuración general del proyecto -->
+    <properties>
 
-<properties>
-    <!-- Compila el proyecto con Java 21 -->
-    <maven.compiler.release>21</maven.compiler.release>
-    <!-- Usa UTF-8 para que las tildes y la ñ se lean bien -->
-    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <!-- Clase que contiene el método main (punto de entrada de la aplicación) -->
-    <exec.mainClass>com.frescuratotal.erp.Main</exec.mainClass>
-</properties>
+        <!-- Versión de Java -->
+        <maven.compiler.release>21</maven.compiler.release>
 
-<dependencies>
-    <!-- Driver JDBC de MySQL: permite que Java se conecte a la base de datos -->
-    <dependency>
-        <groupId>com.mysql</groupId>
-        <artifactId>mysql-connector-j</artifactId>
-        <version>8.4.0</version>
-    </dependency>
-</dependencies>
+        <!-- Codificación -->
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+
+        <!-- Clase principal -->
+        <exec.mainClass>com.frescuratotal.erp.Main</exec.mainClass>
+
+        <!-- Versiones de pruebas -->
+        <junit.version>5.11.4</junit.version>
+        <mockito.version>5.18.0</mockito.version>
+
+    </properties>
+
+    <dependencies>
+
+        <!-- Conector de MySQL -->
+        <dependency>
+            <groupId>com.mysql</groupId>
+            <artifactId>mysql-connector-j</artifactId>
+            <version>8.4.0</version>
+        </dependency>
+
+        <!-- JUnit 5: pruebas automatizadas -->
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <version>${junit.version}</version>
+            <scope>test</scope>
+        </dependency>
+
+        <!-- Mockito: simulación de objetos en pruebas -->
+        <dependency>
+            <groupId>org.mockito</groupId>
+            <artifactId>mockito-junit-jupiter</artifactId>
+            <version>${mockito.version}</version>
+            <scope>test</scope>
+        </dependency>
+
+    </dependencies>
+
+    <build>
+        <plugins>
+
+            <!-- Compilación con Java 21 -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.15.0</version>
+                <configuration>
+                    <release>21</release>
+                </configuration>
+            </plugin>
+
+            <!-- Ejecución de pruebas con JUnit 5 -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.5.4</version>
+            </plugin>
+
+            <!-- Medición de cobertura de pruebas -->
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <version>0.8.13</version>
+
+                <executions>
+
+                    <!-- Instrumenta el código durante las pruebas -->
+                    <execution>
+                        <id>prepare-agent</id>
+                        <goals>
+                            <goal>prepare-agent</goal>
+                        </goals>
+                    </execution>
+
+                    <!-- Genera el informe de cobertura -->
+                    <execution>
+                        <id>report</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>report</goal>
+                        </goals>
+                    </execution>
+
+                </executions>
+            </plugin>
+
+        </plugins>
+    </build>
+
 </project>
+
+    

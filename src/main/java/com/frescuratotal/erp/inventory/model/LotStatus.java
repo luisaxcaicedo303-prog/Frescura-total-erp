@@ -16,7 +16,8 @@ public enum LotStatus {
     AVAILABLE(1),      // disponible para vender
     NEAR_EXPIRY(2),    // le quedan 7 dias o menos
     EXPIRED(3),        // ya vencio
-    IN_QUARANTINE(4);  // esperando revision
+    IN_QUARANTINE(4),  // esperando revision
+    REJECTED(5);       // rechazado por calidad, bloqueado para la venta
 
     // numero del estado en la base de datos
     private final int id;
