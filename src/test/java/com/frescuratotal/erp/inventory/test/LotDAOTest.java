@@ -1,4 +1,3 @@
-
 /*
  * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
  * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
@@ -20,6 +19,7 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 public class LotDAOTest {
 
@@ -27,6 +27,9 @@ public class LotDAOTest {
 
     @BeforeEach
     void setUp() {
+        // sin MySQL o sin datos cargados, la prueba se omite en vez de fallar
+        assumeTrue(DatabaseAvailability.isAvailable(),
+                DatabaseAvailability.skipMessage());
         lotDAO = new LotDAO();
     }
 

@@ -238,7 +238,7 @@ public class QualityInspectionService {
 
                 // Busca y bloquea el registro pendiente en la misma transacción.
                 QuarantineRecord activeRecord =
-                        quarantineRecordDAO.findActiveByLotId(
+                        quarantineRecordDAO.findActiveByLotIdForUpdate(
                                 connection, lotId);
 
                 if (activeRecord == null) {

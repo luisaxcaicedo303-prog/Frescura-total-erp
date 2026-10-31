@@ -12,6 +12,7 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
  * Pruebas de consultas del DAO de productos.
@@ -25,6 +26,9 @@ public class ProductDAOTest {
 
     @BeforeEach
     void setUp() {
+        // sin MySQL o sin datos cargados, la prueba se omite en vez de fallar
+        assumeTrue(DatabaseAvailability.isAvailable(),
+                DatabaseAvailability.skipMessage());
         productDAO = new ProductDAO();
     }
 

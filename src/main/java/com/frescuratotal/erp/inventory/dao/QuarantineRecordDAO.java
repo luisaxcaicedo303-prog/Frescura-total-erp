@@ -92,12 +92,13 @@ public class QuarantineRecordDAO {
         checkLotId(lotId);
 
         try (Connection connection = DatabaseConnection.getInstance().getConnection()) {
-            return findActiveByLotId(connection, lotId);
+            return queryActiveByLotId(connection, lotId, false);
         }
     }
 
-    // misma busqueda usando la conexion de una transaccion existente
-    public QuarantineRecord findActiveByLotId(Connection connection, int lotId)
+    // busca Y BLOQUEA el registro (FOR UPDATE) usando la conexion de una transaccion
+    // solo tiene sentido dentro de una transaccion abierta
+    public QuarantineRecord findActiveByLotIdForUpdate(Connection connection, int lotId)
             throws SQLException {
         checkLotId(lotId);
 
@@ -105,8 +106,14 @@ public class QuarantineRecordDAO {
             throw new IllegalArgumentException("La conexion no puede ser null.");
         }
 
+        return queryActiveByLotId(connection, lotId, true);
+    }
+
+    // consulta comun; solo agrega FOR UPDATE cuando se pide
+    private QuarantineRecord queryActiveByLotId(Connection connection, int lotId,
+            boolean lock) throws SQLException {
         String sql = SELECT_ALL + " WHERE id_lote = ? AND resuelta = FALSE "
-                + "ORDER BY fecha_registro DESC LIMIT 1 FOR UPDATE";
+                + "ORDER BY fecha_registro DESC LIMIT 1" + (lock ? " FOR UPDATE" : "");
 
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setInt(1, lotId);

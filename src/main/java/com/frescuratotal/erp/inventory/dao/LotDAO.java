@@ -1,4 +1,3 @@
-
 /*
  * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
  * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
@@ -428,6 +427,7 @@ public class LotDAO {
                 + "INNER JOIN ventas v ON c.id_cliente = v.id_cliente "
                 + "INNER JOIN detalles_venta dv ON v.id_venta = dv.id_venta "
                 + "WHERE dv.id_lote = ? "
+                + "AND v.id_estado <> 5 "   // 5 = Cancelada: ese cliente nunca recibio el producto
                 + "ORDER BY c.nombre ASC";
 
         List<String> customers = new ArrayList<>();
