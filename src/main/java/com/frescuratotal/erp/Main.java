@@ -1,17 +1,18 @@
 
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt
- */
 package com.frescuratotal.erp;
 
 import com.frescuratotal.erp.common.User;
 import com.frescuratotal.erp.common.UserDAO;
 import com.frescuratotal.erp.inventory.controller.InventoryController;
+import com.frescuratotal.erp.inventory.model.Lot;
+import com.frescuratotal.erp.inventory.service.InventoryService;
+import com.frescuratotal.erp.inventory.service.LotExpirationService;
 import com.frescuratotal.erp.inventory.view.InventoryConsoleView;
 
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
+import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Scanner;
 
@@ -49,6 +50,13 @@ public class Main {
             System.out.println("Bienvenido/a: " + authenticatedUser.getName());
             System.out.println("Rol: " + authenticatedUser.getRoleName());
 
+            // Proceso diario de vencimientos: se ejecuta una vez al iniciar sesion.
+            runDailyExpirationProcess();
+
+            // Resumen de alertas de inventario (proximos a vencer y vencidos),
+            // solo para los roles que pueden entrar al modulo de inventario.
+            showExpirationAlerts(authenticatedUser);
+
             boolean running = true;
 
             while (running) {
@@ -78,11 +86,88 @@ public class Main {
     }
 
     // ------------------------------------------------------------
+    // PROCESO DIARIO DE VENCIMIENTOS
+    // ------------------------------------------------------------
+
+    // Revisa todos los lotes y actualiza su estado segun la fecha de vencimiento.
+    // Si falla, solo muestra el error: no impide usar el sistema.
+    private static void runDailyExpirationProcess() {
+
+        try {
+            List<Lot> changed = new LotExpirationService().updateStatuses();
+
+            if (changed.isEmpty()) {
+                System.out.println("[INFO] Proceso diario de vencimientos: "
+                        + "ningun lote cambio de estado.");
+                return;
+            }
+
+            System.out.println("[INFO] Proceso diario de vencimientos: "
+                    + changed.size() + " lote(s) cambiaron de estado:");
+
+            for (Lot lot : changed) {
+                System.out.println("       - " + lot.getLotNumber()
+                        + " -> " + lot.getStatus());
+            }
+
+        } catch (SQLException e) {
+            System.out.println("[ERROR] No se pudo ejecutar el proceso diario "
+                    + "de vencimientos: " + e.getMessage());
+        }
+    }
+
+    // ------------------------------------------------------------
+    // RESUMEN DE ALERTAS
+    // ------------------------------------------------------------
+
+    // Muestra cuantos lotes con existencias estan proximos a vencer
+    // y cuantos ya vencidos esperan ser dados de baja.
+    private static void showExpirationAlerts(User user) {
+
+        if (!user.isAdmin() && !user.isOperator() && !user.isInspector()) {
+            return;
+        }
+
+        try {
+            InventoryService inventoryService = new InventoryService();
+
+            int nearExpiry = inventoryService.findLotsNearExpiration().size();
+            int expired = inventoryService.findExpiredLotsWithStock().size();
+
+            if (nearExpiry == 0 && expired == 0) {
+                return;
+            }
+
+            System.out.println();
+            System.out.println("------------- ALERTAS DE INVENTARIO -------------");
+
+            if (nearExpiry > 0) {
+                System.out.println("[ALERTA] Lotes proximos a vencer (7 dias o menos): "
+                        + nearExpiry);
+            }
+
+            if (expired > 0) {
+                System.out.println("[ALERTA] Lotes vencidos pendientes de baja: "
+                        + expired);
+            }
+
+            System.out.println("-------------------------------------------------");
+
+        } catch (SQLException e) {
+            System.out.println("[ERROR] No se pudo consultar el resumen de alertas: "
+                    + e.getMessage());
+        }
+    }
+
+    // ------------------------------------------------------------
     // INICIO DE SESION
     // ------------------------------------------------------------
 
     private static User login(Scanner scanner, UserDAO userDAO)
             throws SQLException {
+
+        final int maxAttempts = 5;
+        int failedAttempts = 0;
 
         while (true) {
 
@@ -106,13 +191,7 @@ public class Main {
                 continue;
             }
 
-            System.out.print("Contrasena: ");
-
-            if (!scanner.hasNextLine()) {
-                throw new NoSuchElementException("Entrada cerrada.");
-            }
-
-            String password = scanner.nextLine();
+            String password = readPassword(scanner);
 
             if (password.trim().isEmpty()) {
                 System.out.println("[ERROR] La contrasena es obligatoria.");
@@ -127,7 +206,43 @@ public class Main {
 
             System.out.println("[ERROR] Correo o contrasena incorrectos, "
                     + "o usuario inactivo.");
+
+            failedAttempts++;
+
+            if (failedAttempts >= maxAttempts) {
+                System.out.println("[ERROR] Demasiados intentos fallidos. "
+                        + "Intente nuevamente mas tarde.");
+                return null;
+            }
         }
+    }
+
+    // Lee la contrasena sin mostrarla cuando hay una consola real
+    // (por ejemplo, al ejecutar el .jar desde la terminal).
+    // En el IDE no existe consola: se usa el Scanner y el texto es visible.
+    private static String readPassword(Scanner scanner) {
+
+        java.io.Console console = System.console();
+
+        if (console != null) {
+            char[] chars = console.readPassword("Contrasena: ");
+
+            if (chars == null) {
+                throw new NoSuchElementException("Entrada cerrada.");
+            }
+
+            String password = new String(chars);
+            java.util.Arrays.fill(chars, ' ');
+            return password;
+        }
+
+        System.out.print("Contrasena: ");
+
+        if (!scanner.hasNextLine()) {
+            throw new NoSuchElementException("Entrada cerrada.");
+        }
+
+        return scanner.nextLine();
     }
 
     // ------------------------------------------------------------
@@ -262,4 +377,3 @@ public class Main {
                 + " todavia no esta disponible en esta version.");
     }
 }
-

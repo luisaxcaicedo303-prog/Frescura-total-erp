@@ -1,9 +1,4 @@
 
-
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package com.frescuratotal.erp.inventory.service;
 
 /**
@@ -182,6 +177,33 @@ public class InventoryService {
                 aisle.trim(),
                 shelf.trim()
         );
+    }
+
+    /**
+     * Proveedor de cada lote con existencias en una ubicacion,
+     * obtenido con una sola consulta.
+     */
+    public Map<Integer, String> findSupplierNamesByLocation(
+            String aisle,
+            String shelf) throws SQLException {
+
+        return lotDAO.findSupplierNamesByLocation(aisle, shelf);
+    }
+
+    /**
+     * Consulta los lotes con existencias de los productos
+     * cuyo nombre contiene el texto indicado.
+     */
+    public List<Lot> findLotsByProductName(String productName)
+            throws SQLException {
+
+        if (productName == null || productName.trim().isEmpty()) {
+            throw new IllegalArgumentException(
+                    "Debe indicar el nombre del producto."
+            );
+        }
+
+        return lotDAO.findWithStockByProductName(productName.trim());
     }
 
     // ---------- consultas que usa el menu de consola ----------

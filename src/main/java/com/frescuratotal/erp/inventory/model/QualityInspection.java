@@ -1,8 +1,5 @@
 
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
+
 package com.frescuratotal.erp.inventory.model;
 
 /**
@@ -21,7 +18,7 @@ public class QualityInspection {
     private int id;
     private int lotId;
     private LocalDateTime inspectionDate;
-    private String result;               // Aprobado o Rechazado
+    private InspectionResult result;     // Aprobado o Rechazado
     private String inspectorName;
     private String rejectionReason;      // motivo si el lote fue rechazado
     private String notes;
@@ -56,11 +53,11 @@ public class QualityInspection {
         this.inspectionDate = inspectionDate;
     }
 
-    public String getResult() {
+    public InspectionResult getResult() {
         return result;
     }
 
-    public void setResult(String result) {
+    public void setResult(InspectionResult result) {
         this.result = result;
     }
 

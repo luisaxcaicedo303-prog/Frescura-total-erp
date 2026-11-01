@@ -1,7 +1,4 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
+
 package com.frescuratotal.erp.inventory.dao;
 
 /**
@@ -10,6 +7,7 @@ package com.frescuratotal.erp.inventory.dao;
  */
 
 import com.frescuratotal.erp.common.DatabaseConnection;
+import com.frescuratotal.erp.inventory.model.InspectionResult;
 import com.frescuratotal.erp.inventory.model.QualityInspection;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -52,7 +50,7 @@ public class QualityInspectionDAO {
                 sql, Statement.RETURN_GENERATED_KEYS)) {
 
             statement.setInt(1, inspection.getLotId());
-            statement.setString(2, inspection.getResult());
+            statement.setString(2, inspection.getResult().getDbValue());
             statement.setString(3, inspection.getInspectorName());
             statement.setString(4, inspection.getRejectionReason());
             statement.setString(5, inspection.getNotes());
@@ -144,8 +142,11 @@ public class QualityInspectionDAO {
     }
 
     // busca las inspecciones segun su resultado
-    public List<QualityInspection> findByResult(String result) throws SQLException {
-        validateResult(result);
+    public List<QualityInspection> findByResult(InspectionResult result) throws SQLException {
+        if (result == null) {
+            throw new IllegalArgumentException(
+                    "El resultado debe ser Aprobado o Rechazado.");
+        }
 
         String sql = SELECT_ALL + " WHERE resultado = ? ORDER BY fecha_inspeccion DESC";
         List<QualityInspection> inspections = new ArrayList<>();
@@ -153,7 +154,7 @@ public class QualityInspectionDAO {
         try (Connection connection = DatabaseConnection.getInstance().getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
 
-            statement.setString(1, result);
+            statement.setString(1, result.getDbValue());
 
             try (ResultSet resultSet = statement.executeQuery()) {
                 while (resultSet.next()) {
@@ -175,7 +176,10 @@ public class QualityInspectionDAO {
             throw new IllegalArgumentException("El ID del lote debe ser valido.");
         }
 
-        validateResult(inspection.getResult());
+        if (inspection.getResult() == null) {
+            throw new IllegalArgumentException(
+                    "El resultado debe ser Aprobado o Rechazado.");
+        }
 
         if (inspection.getInspectorName() == null
                 || inspection.getInspectorName().isBlank()
@@ -184,7 +188,7 @@ public class QualityInspectionDAO {
                     "El nombre del inspector es obligatorio y no debe superar 100 caracteres.");
         }
 
-        if ("Rechazado".equals(inspection.getResult())
+        if (inspection.getResult() == InspectionResult.REJECTED
                 && (inspection.getRejectionReason() == null
                 || inspection.getRejectionReason().isBlank())) {
             throw new IllegalArgumentException(
@@ -196,21 +200,13 @@ public class QualityInspectionDAO {
         }
     }
 
-    // valida los valores permitidos por el ENUM de MySQL
-    private void validateResult(String result) {
-        if (!"Aprobado".equals(result) && !"Rechazado".equals(result)) {
-            throw new IllegalArgumentException(
-                    "El resultado debe ser Aprobado o Rechazado.");
-        }
-    }
-
     // convierte una fila de la base en un objeto QualityInspection
     private QualityInspection mapRow(ResultSet resultSet) throws SQLException {
         QualityInspection inspection = new QualityInspection();
 
         inspection.setId(resultSet.getInt("id_inspeccion"));
         inspection.setLotId(resultSet.getInt("id_lote"));
-        inspection.setResult(resultSet.getString("resultado"));
+        inspection.setResult(InspectionResult.fromDbValue(resultSet.getString("resultado")));
         inspection.setInspectorName(resultSet.getString("nombre_inspector"));
         inspection.setRejectionReason(resultSet.getString("motivo_rechazo"));
         inspection.setNotes(resultSet.getString("notas"));

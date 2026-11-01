@@ -1,8 +1,4 @@
 
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package com.frescuratotal.erp.inventory.service;
 
 /**
@@ -248,7 +244,7 @@ public class QualityInspectionService {
 
                 QualityInspection inspection = new QualityInspection();
                 inspection.setLotId(lotId);
-                inspection.setResult(result.getDbValue());
+                inspection.setResult(result);
                 inspection.setInspectorName(inspector.getName());
                 inspection.setUserId(inspector.getId());
                 inspection.setNotes(

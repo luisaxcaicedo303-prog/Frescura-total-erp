@@ -115,3 +115,26 @@ UNION ALL SELECT 'clientes', COUNT(*) FROM clientes
 UNION ALL SELECT 'lotes_inventario', COUNT(*) FROM lotes_inventario
 UNION ALL SELECT 'ventas', COUNT(*) FROM ventas
 UNION ALL SELECT 'facturas', COUNT(*) FROM facturas;
+
+-- 10. Bodega: el texto pasillo/estante de cada lote debe coincidir con el estante al que apunta id_estante
+SELECT l.id_lote FROM lotes_inventario l
+JOIN estantes_bodega e ON e.id_estante = l.id_estante
+JOIN pasillos_bodega p ON p.id_pasillo = e.id_pasillo
+WHERE l.pasillo <> p.codigo OR l.estante <> e.codigo;
+
+-- 11. Bodega: ningún estante puede tener más posiciones ocupadas que su capacidad
+SELECT e.id_estante FROM estantes_bodega e
+JOIN lotes_inventario l ON l.id_estante = e.id_estante
+GROUP BY e.id_estante, e.capacidad_posiciones
+HAVING SUM(l.posiciones_ocupadas) > e.capacidad_posiciones;
+
+-- 12. Bodega: el lote debe estar en un pasillo de la sección que corresponde a la categoría de su producto
+SELECT l.id_lote FROM lotes_inventario l
+JOIN productos pr ON pr.id_producto = l.id_producto
+JOIN categorias_producto c ON c.id_categoria = pr.id_categoria
+JOIN estantes_bodega e ON e.id_estante = l.id_estante
+JOIN pasillos_bodega p ON p.id_pasillo = e.id_pasillo
+JOIN secciones_bodega s ON s.id_seccion = p.id_seccion
+WHERE LOWER(c.nombre) <> LOWER(s.nombre)
+  AND NOT (c.nombre = 'Panaderia' AND s.nombre = 'Panadería')
+  AND NOT (c.nombre = 'Lacteos' AND s.nombre = 'Lácteos');

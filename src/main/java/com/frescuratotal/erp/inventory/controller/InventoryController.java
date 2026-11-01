@@ -1,8 +1,4 @@
 
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package com.frescuratotal.erp.inventory.controller;
 
 /**
@@ -12,6 +8,7 @@ package com.frescuratotal.erp.inventory.controller;
 import com.frescuratotal.erp.common.User;
 import com.frescuratotal.erp.inventory.model.InspectionResult;
 import com.frescuratotal.erp.inventory.model.Lot;
+import com.frescuratotal.erp.inventory.model.LotStatus;
 import com.frescuratotal.erp.inventory.model.QuarantineRecord;
 import com.frescuratotal.erp.inventory.model.WasteRecord;
 import com.frescuratotal.erp.inventory.service.InventoryService;
@@ -119,7 +116,7 @@ public class InventoryController {
 
         while (running) {
             try {
-                running = handleMainOption(view.showMainMenu(user));
+                running = handleMainOption(view.showMainMenu(this::canAccessOption));
 
             } catch (NoSuchElementException e) {
                 running = false;
@@ -176,6 +173,10 @@ public class InventoryController {
                     runDailyProcess();
                     break;
 
+                case 9:
+                    consultWasteRecords();
+                    break;
+
                 case 0:
                     return false;
 
@@ -197,7 +198,8 @@ public class InventoryController {
         }
 
         if (user.isAdmin()) {
-            return option >= 0 && option <= 8;
+            // La opcion 5 (inspeccion) es solo para el rol Inspector.
+            return option >= 0 && option <= 9 && option != 5;
         }
 
         if (user.isOperator()) {
@@ -207,14 +209,16 @@ public class InventoryController {
                     || option == 3
                     || option == 4
                     || option == 6
-                    || option == 7;
+                    || option == 7
+                    || option == 9;
         }
 
         if (user.isInspector()) {
             return option == 0
                     || option == 2
                     || option == 3
-                    || option == 5;
+                    || option == 5
+                    || option == 9;
         }
 
         return false;
@@ -307,6 +311,15 @@ public class InventoryController {
 
         BigDecimal salePrice =
                 readDecimalCancelable("Precio de venta por unidad");
+
+        // Se valida aqui para no perder los datos ya digitados.
+        while (salePrice.compareTo(purchasePrice) < 0) {
+            view.showError("El precio de venta no puede ser menor que el "
+                    + "precio de compra ("
+                    + purchasePrice.stripTrailingZeros().toPlainString() + ").");
+
+            salePrice = readDecimalCancelable("Precio de venta por unidad");
+        }
 
         LocalDate expiration =
                 readDateCancelable("Fecha de vencimiento (AAAA-MM-DD)");
@@ -444,9 +457,23 @@ public class InventoryController {
                         String shelf = readRequiredTextCancelable(
                                 "Estante (ejemplo: E-1)");
 
+                        List<Lot> lotsAtLocation =
+                                inventoryService.findLotsByLocation(aisle, shelf);
+
                         view.showLots("LOTES EN " + aisle + " / " + shelf,
-                                inventoryService.findLotsByLocation(aisle, shelf),
-                                productNames);
+                                lotsAtLocation, productNames);
+
+                        // Trazabilidad directa: proveedor de cada lote de esta ubicacion
+                        // (una sola consulta con JOIN para todos los lotes).
+                        Map<Integer, String> suppliersAtLocation =
+                                inventoryService.findSupplierNamesByLocation(aisle, shelf);
+
+                        for (Lot lotAtLocation : lotsAtLocation) {
+                            view.showMessage("Lote " + lotAtLocation.getLotNumber()
+                                    + " -> proveedor: "
+                                    + suppliersAtLocation.getOrDefault(
+                                            lotAtLocation.getId(), "-"));
+                        }
                         break;
 
                     case 5:
@@ -454,11 +481,20 @@ public class InventoryController {
                                 qualityService.findLotsPendingInspection(), productNames);
                         break;
 
+                    case 6:
+                        String productName = readRequiredTextCancelable(
+                                "Nombre del producto (ejemplo: manzana)");
+
+                        view.showLots("LOTES CON EXISTENCIAS DE " + productName,
+                                inventoryService.findLotsByProductName(productName),
+                                productNames);
+                        break;
+
                     default:
                         view.showError("Opcion no valida.");
                 }
 
-                view.showMessage("Presione Enter para continuar o escriba 0 para volver al menu principal.");
+                view.showMessage("Presione Enter para continuar o escriba 0 para volver al menu de Inventarios y Calidad.");
 
                 String answer = view.readLine("Continuar");
 
@@ -494,7 +530,7 @@ public class InventoryController {
         view.showLotDetail(lot, productNames);
 
         if (lot.getStatus()
-                == com.frescuratotal.erp.inventory.model.LotStatus.IN_QUARANTINE) {
+                == LotStatus.IN_QUARANTINE) {
 
             QuarantineRecord quarantine =
                     inventoryService.findActiveQuarantineByLot(lotId);
@@ -532,9 +568,42 @@ public class InventoryController {
         List<String> customers =
                 inventoryService.findCustomersByLot(lotId);
 
-        view.showTextList("Clientes que recibieron este lote:",
+        view.showTextList("Ventas de este lote (cliente | venta | fecha | cantidad | estado):",
                 customers,
                 "Ningun cliente ha recibido este lote.");
+    }
+
+    // ------------------------------------------------------------
+    // CONSULTA DE MERMAS
+    // ------------------------------------------------------------
+
+    private void consultWasteRecords() throws SQLException {
+
+        view.showTitle("CONSULTA DE MERMAS");
+
+        String filter = view.readLine(
+                "ID o numero de lote a consultar (Enter para ver todas, 0 para volver)").trim();
+
+        if ("0".equals(filter)) {
+            return;
+        }
+
+        List<WasteRecord> records;
+
+        if (filter.isEmpty()) {
+            records = wasteService.findAllWasteRecords();
+        } else {
+            int lotId = inventoryService.findLotByIdentifier(filter).getId();
+            records = wasteService.findWasteRecordsByLot(lotId);
+        }
+
+        Map<Integer, String> lotNumbers = new HashMap<>();
+
+        for (Lot lot : inventoryService.findAllLots()) {
+            lotNumbers.put(lot.getId(), lot.getLotNumber());
+        }
+
+        view.showWasteRecords(records, lotNumbers);
     }
 
     // ------------------------------------------------------------
@@ -709,8 +778,10 @@ public class InventoryController {
 
         showReturnOption();
 
-        int lotId = readIntCancelable(
-                "ID del lote a dar de baja");
+        String identifier = readRequiredTextCancelable(
+                "ID o numero del lote a dar de baja (ejemplo: 9 o LOT-2026-0009)");
+
+        int lotId = inventoryService.findLotByIdentifier(identifier).getId();
 
         Lot selected = null;
 
@@ -737,11 +808,9 @@ public class InventoryController {
             return;
         }
 
-        wasteService.registerWaste(
-                lotId,
-                selected.getQuantity(),
-                "Producto vencido",
-                user.getName());
+        // La baja lee y bloquea el lote en la base de datos,
+        // asi usa siempre la cantidad actual y no la de la lista.
+        wasteService.writeOffExpiredLot(lotId, user.getName());
 
         view.showSuccess("Lote " + lotId
                 + " dado de baja: toda su existencia quedo como merma.");
@@ -907,4 +976,3 @@ public class InventoryController {
         productNames = inventoryService.findProductNames();
     }
 }
-

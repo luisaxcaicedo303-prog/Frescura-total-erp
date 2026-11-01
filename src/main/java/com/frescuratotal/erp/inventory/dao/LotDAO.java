@@ -1,9 +1,4 @@
 
-
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package com.frescuratotal.erp.inventory.dao;
 
 /**
@@ -76,7 +71,8 @@ public class LotDAO {
         String sqlOccupied = "SELECT COALESCE("
                 + "SUM(posiciones_ocupadas), 0) "
                 + "FROM lotes_inventario "
-                + "WHERE id_estante = ?";
+                + "WHERE id_estante = ? "
+                + "AND cantidad > 0";
 
         String sqlInsert = "INSERT INTO lotes_inventario "
                 + "(numero_lote, id_producto, id_proveedor, fecha_ingreso, "
@@ -453,6 +449,7 @@ public class LotDAO {
 
         String sql = SELECT_ALL
                 + " WHERE pasillo = ? AND estante = ?"
+                + " AND cantidad > 0"
                 + " ORDER BY fecha_vencimiento ASC";
 
         List<Lot> lots = new ArrayList<>();
@@ -462,6 +459,77 @@ public class LotDAO {
 
             statement.setString(1, aisle);
             statement.setString(2, shelf);
+
+            try (ResultSet resultSet = statement.executeQuery()) {
+                while (resultSet.next()) {
+                    lots.add(mapRow(resultSet));
+                }
+            }
+        }
+
+        return lots;
+    }
+
+    // PROVEEDOR DE CADA LOTE CON EXISTENCIAS EN UNA UBICACION (UNA SOLA CONSULTA)
+    public Map<Integer, String> findSupplierNamesByLocation(
+            String aisle,
+            String shelf) throws SQLException {
+
+        if (aisle == null || aisle.isBlank()
+                || shelf == null || shelf.isBlank()) {
+            throw new IllegalArgumentException(
+                    "El pasillo y el estante son obligatorios.");
+        }
+
+        String sql = "SELECT li.id_lote, p.nombre "
+                + "FROM lotes_inventario li "
+                + "INNER JOIN proveedores p "
+                + "ON li.id_proveedor = p.id_proveedor "
+                + "WHERE li.pasillo = ? AND li.estante = ? "
+                + "AND li.cantidad > 0";
+
+        Map<Integer, String> suppliers = new LinkedHashMap<>();
+
+        try (Connection connection = DatabaseConnection.getInstance().getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setString(1, aisle);
+            statement.setString(2, shelf);
+
+            try (ResultSet resultSet = statement.executeQuery()) {
+                while (resultSet.next()) {
+                    suppliers.put(resultSet.getInt("id_lote"),
+                            resultSet.getString("nombre"));
+                }
+            }
+        }
+
+        return suppliers;
+    }
+
+    // BUSCAR LOTES CON EXISTENCIAS POR NOMBRE DE PRODUCTO
+    public List<Lot> findWithStockByProductName(String productName)
+            throws SQLException {
+
+        if (productName == null || productName.isBlank()) {
+            throw new IllegalArgumentException(
+                    "El nombre del producto no puede estar vacio.");
+        }
+
+        String sql = "SELECT li.* "
+                + "FROM lotes_inventario li "
+                + "INNER JOIN productos p "
+                + "ON li.id_producto = p.id_producto "
+                + "WHERE p.nombre LIKE ? "
+                + "AND li.cantidad > 0 "
+                + "ORDER BY li.fecha_vencimiento ASC";
+
+        List<Lot> lots = new ArrayList<>();
+
+        try (Connection connection = DatabaseConnection.getInstance().getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setString(1, "%" + productName.trim() + "%");
 
             try (ResultSet resultSet = statement.executeQuery()) {
                 while (resultSet.next()) {
@@ -511,13 +579,17 @@ public class LotDAO {
                     "El ID del lote debe ser valido.");
         }
 
-        String sql = "SELECT DISTINCT c.id_cliente, c.nombre, c.documento "
+        // Una fila por venta: cliente, numero de venta, fecha, cantidad y estado.
+        // Se excluyen las ventas canceladas (estado 5).
+        String sql = "SELECT c.nombre, c.documento, v.numero_venta, "
+                + "v.fecha_venta, dv.cantidad_vendida, ev.nombre AS estado_venta "
                 + "FROM clientes c "
                 + "INNER JOIN ventas v ON c.id_cliente = v.id_cliente "
                 + "INNER JOIN detalles_venta dv ON v.id_venta = dv.id_venta "
+                + "INNER JOIN estados_venta ev ON v.id_estado = ev.id_estado "
                 + "WHERE dv.id_lote = ? "
                 + "AND v.id_estado <> 5 "
-                + "ORDER BY c.nombre ASC";
+                + "ORDER BY v.fecha_venta ASC, c.nombre ASC";
 
         List<String> customers = new ArrayList<>();
 
@@ -531,8 +603,20 @@ public class LotDAO {
 
                     String name = resultSet.getString("nombre");
                     String document = resultSet.getString("documento");
+                    String saleNumber = resultSet.getString("numero_venta");
+                    Timestamp saleDate = resultSet.getTimestamp("fecha_venta");
+                    BigDecimal soldQuantity =
+                            resultSet.getBigDecimal("cantidad_vendida");
+                    String saleStatus = resultSet.getString("estado_venta");
 
-                    customers.add(name + " - " + document);
+                    customers.add(name + " (" + document + ")"
+                            + " | Venta " + saleNumber
+                            + " | " + (saleDate == null
+                                    ? "-"
+                                    : saleDate.toLocalDateTime().toLocalDate())
+                            + " | Cantidad: "
+                            + soldQuantity.stripTrailingZeros().toPlainString()
+                            + " | Estado: " + saleStatus);
                 }
             }
         }
@@ -543,9 +627,12 @@ public class LotDAO {
     // CONSULTAR LOTES PROXIMOS A VENCER CON EXISTENCIAS
     public List<Lot> findLotsNearExpiration() throws SQLException {
 
+        // Se usa la fecha de Java (no CURDATE) para que toda la aplicacion
+        // trabaje con el mismo reloj que el proceso diario de vencimientos.
+        LocalDate today = LocalDate.now();
+
         String sql = SELECT_ALL
-                + " WHERE fecha_vencimiento BETWEEN CURDATE() "
-                + "AND DATE_ADD(CURDATE(), INTERVAL 7 DAY) "
+                + " WHERE fecha_vencimiento BETWEEN ? AND ? "
                 + "AND cantidad > 0 "
                 + "AND id_estado IN (?, ?) "
                 + "ORDER BY fecha_vencimiento ASC";
@@ -555,8 +642,10 @@ public class LotDAO {
         try (Connection connection = DatabaseConnection.getInstance().getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
 
-            statement.setInt(1, LotStatus.AVAILABLE.getId());
-            statement.setInt(2, LotStatus.NEAR_EXPIRY.getId());
+            statement.setDate(1, Date.valueOf(today));
+            statement.setDate(2, Date.valueOf(today.plusDays(7)));
+            statement.setInt(3, LotStatus.AVAILABLE.getId());
+            statement.setInt(4, LotStatus.NEAR_EXPIRY.getId());
 
             try (ResultSet resultSet = statement.executeQuery()) {
                 while (resultSet.next()) {
@@ -623,7 +712,7 @@ public class LotDAO {
                 + "WHERE id_lote = ? "
                 + "AND cantidad >= ? "
                 + "AND id_estado IN (?, ?) "
-                + "AND fecha_vencimiento >= CURDATE()";
+                + "AND fecha_vencimiento >= ?";
 
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
 
@@ -632,6 +721,7 @@ public class LotDAO {
             statement.setBigDecimal(3, quantity);
             statement.setInt(4, LotStatus.AVAILABLE.getId());
             statement.setInt(5, LotStatus.NEAR_EXPIRY.getId());
+            statement.setDate(6, Date.valueOf(LocalDate.now()));
 
             return statement.executeUpdate() > 0;
         }
@@ -788,6 +878,7 @@ public class LotDAO {
                 + "FROM estantes_bodega e "
                 + "LEFT JOIN lotes_inventario l "
                 + "ON e.id_estante = l.id_estante "
+                + "AND l.cantidad > 0 "
                 + "WHERE e.id_pasillo = ? "
                 + "AND e.activo = 1 "
                 + "GROUP BY e.id_estante, e.codigo, e.nombre, "
@@ -907,6 +998,11 @@ public class LotDAO {
 
         validateDecimal(lot.getPurchasePrice(), "El precio de compra");
         validateDecimal(lot.getSalePrice(), "El precio de venta");
+
+        if (lot.getSalePrice().compareTo(lot.getPurchasePrice()) < 0) {
+            throw new IllegalArgumentException(
+                    "El precio de venta no puede ser menor que el precio de compra.");
+        }
 
         if (lot.getAisle() != null && lot.getAisle().length() > 50) {
             throw new IllegalArgumentException(

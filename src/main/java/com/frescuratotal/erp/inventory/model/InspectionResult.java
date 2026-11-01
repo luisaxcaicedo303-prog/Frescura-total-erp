@@ -1,8 +1,5 @@
 
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
+
 package com.frescuratotal.erp.inventory.model;
 
 /**
@@ -28,5 +25,16 @@ public enum InspectionResult {
 
     public String getDbValue() {
         return dbValue;
+    }
+
+    // convierte el texto guardado en la base de datos en el enum
+    public static InspectionResult fromDbValue(String dbValue) {
+        for (InspectionResult value : values()) {
+            if (value.dbValue.equals(dbValue)) {
+                return value;
+            }
+        }
+        throw new IllegalArgumentException(
+                "El resultado debe ser Aprobado o Rechazado.");
     }
 }

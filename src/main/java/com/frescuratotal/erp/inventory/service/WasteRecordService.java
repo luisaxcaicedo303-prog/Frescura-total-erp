@@ -1,8 +1,4 @@
 
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package com.frescuratotal.erp.inventory.service;
 /**
  *
@@ -18,6 +14,7 @@ import com.frescuratotal.erp.inventory.model.WasteRecord;
 import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -38,6 +35,87 @@ public class WasteRecordService {
 
         this.lotDAO = Objects.requireNonNull(lotDAO);
         this.wasteRecordDAO = Objects.requireNonNull(wasteRecordDAO);
+    }
+
+    /**
+     * Consulta todas las mermas, de la mas reciente a la mas antigua.
+     */
+    public List<WasteRecord> findAllWasteRecords() throws SQLException {
+        return wasteRecordDAO.findAll();
+    }
+
+    /**
+     * Consulta las mermas de un lote.
+     */
+    public List<WasteRecord> findWasteRecordsByLot(int lotId)
+            throws SQLException {
+
+        if (lotId <= 0) {
+            throw new IllegalArgumentException(
+                    "El ID del lote debe ser valido.");
+        }
+
+        return wasteRecordDAO.findByLotId(lotId);
+    }
+
+    /**
+     * Da de baja todo el lote vencido. Lee y bloquea el lote dentro de la
+     * transaccion, por eso siempre usa la cantidad actual y no una leida antes.
+     */
+    public WasteRecord writeOffExpiredLot(int lotId, String registeredBy)
+            throws SQLException {
+
+        if (lotId <= 0) {
+            throw new IllegalArgumentException("Lote inválido.");
+        }
+
+        if (registeredBy == null || registeredBy.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Debe indicar quién registra la merma.");
+        }
+
+        try (Connection connection =
+                DatabaseConnection.getInstance().getConnection()) {
+
+            connection.setAutoCommit(false);
+
+            try {
+                Lot lot = lotDAO.findByIdForUpdate(connection, lotId);
+
+                if (lot == null) {
+                    throw new IllegalArgumentException("El lote no existe.");
+                }
+
+                if (lot.getStatus() == LotStatus.IN_QUARANTINE
+                        || lot.getStatus() == LotStatus.REJECTED) {
+                    throw new IllegalArgumentException(
+                            "No se puede dar de baja un lote en cuarentena o rechazado.");
+                }
+
+                if (lot.getStatus() != LotStatus.EXPIRED && !lot.isExpired()) {
+                    throw new IllegalArgumentException(
+                            "Solo se puede dar de baja un lote vencido.");
+                }
+
+                BigDecimal quantity = lot.getQuantity();
+
+                if (quantity == null || quantity.signum() <= 0) {
+                    throw new IllegalArgumentException(
+                            "El lote no tiene existencias para dar de baja.");
+                }
+
+                WasteRecord record = recordWaste(connection, lotId,
+                        quantity, "Producto vencido", registeredBy.trim());
+
+                connection.commit();
+
+                return record;
+
+            } catch (SQLException | RuntimeException ex) {
+                connection.rollback();
+                throw ex;
+            }
+        }
     }
 
     /**
@@ -100,25 +178,8 @@ public class WasteRecordService {
                             + "en un lote en cuarentena o rechazado.");
                 }
 
-                // Preparar el registro de merma.
-                WasteRecord record = new WasteRecord();
-                record.setLotId(lotId);
-                record.setQuantityLost(quantity);
-                record.setReason(reason.trim());
-                record.setUser(registeredBy.trim());
-
-                // Registrar la merma.
-                wasteRecordDAO.insert(connection, record);
-
-                // Descontar existencias, incluso si el lote está vencido.
-                boolean updated = lotDAO.decreaseQuantityForWaste(
-                        connection, lotId, quantity);
-
-                if (!updated) {
-                    throw new SQLException(
-                            "No fue posible descontar la merma. "
-                            + "Verifique las existencias y el estado del lote.");
-                }
+                WasteRecord record = recordWaste(connection, lotId,
+                        quantity, reason.trim(), registeredBy.trim());
 
                 connection.commit();
 
@@ -130,5 +191,36 @@ public class WasteRecordService {
             }
         }
     }
-}
 
+    /**
+     * Inserta el registro de merma y descuenta las existencias.
+     * Debe llamarse dentro de una transaccion abierta y con el lote ya bloqueado.
+     * Permite lotes vencidos; las validaciones de estado las hace quien lo llama.
+     */
+    private WasteRecord recordWaste(
+            Connection connection,
+            int lotId,
+            BigDecimal quantity,
+            String reason,
+            String registeredBy) throws SQLException {
+
+        WasteRecord record = new WasteRecord();
+        record.setLotId(lotId);
+        record.setQuantityLost(quantity);
+        record.setReason(reason);
+        record.setUser(registeredBy);
+
+        wasteRecordDAO.insert(connection, record);
+
+        boolean updated = lotDAO.decreaseQuantityForWaste(
+                connection, lotId, quantity);
+
+        if (!updated) {
+            throw new SQLException(
+                    "No fue posible descontar la merma. "
+                    + "Verifique las existencias y el estado del lote.");
+        }
+
+        return record;
+    }
+}
