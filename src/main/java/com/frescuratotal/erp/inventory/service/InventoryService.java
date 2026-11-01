@@ -12,11 +12,17 @@ package com.frescuratotal.erp.inventory.service;
  */
 import com.frescuratotal.erp.inventory.dao.LotDAO;
 import com.frescuratotal.erp.inventory.dao.ProductDAO;
+import com.frescuratotal.erp.inventory.dao.QuarantineRecordDAO;
 import com.frescuratotal.erp.inventory.model.Lot;
 import com.frescuratotal.erp.inventory.model.LotStatus;
+import com.frescuratotal.erp.inventory.model.Product;
+import com.frescuratotal.erp.inventory.model.QuarantineRecord;
 
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -28,25 +34,26 @@ public class InventoryService {
 
     private final LotDAO lotDAO;
     private final ProductDAO productDAO;
+    private final QuarantineRecordDAO quarantineDAO;
 
     public InventoryService() {
-        this(new LotDAO(), new ProductDAO());
+        this(new LotDAO(), new ProductDAO(), new QuarantineRecordDAO());
     }
 
     public InventoryService(LotDAO lotDAO, ProductDAO productDAO) {
+        this(lotDAO, productDAO, new QuarantineRecordDAO());
+    }
+
+    public InventoryService(LotDAO lotDAO, ProductDAO productDAO,
+            QuarantineRecordDAO quarantineDAO) {
+
         this.lotDAO = Objects.requireNonNull(lotDAO);
         this.productDAO = Objects.requireNonNull(productDAO);
+        this.quarantineDAO = Objects.requireNonNull(quarantineDAO);
     }
 
     /**
      * Registra la recepción de un lote de mercancía.
-     *
-     * Valida la existencia del producto y comprueba que
-     * el proveedor esté activo y asociado al producto.
-     *
-     * @param lot lote recibido
-     * @throws SQLException si ocurre un error de base de datos
-     * @throws IllegalArgumentException si los datos son inválidos
      */
     public void receiveLot(Lot lot) throws SQLException {
 
@@ -68,15 +75,12 @@ public class InventoryService {
             );
         }
 
-        // Verificar que el producto exista.
         if (productDAO.findById(lot.getProductId()) == null) {
             throw new IllegalArgumentException(
                     "El producto indicado no existe."
             );
         }
 
-        // Verificar que el proveedor esté activo
-        // y relacionado con el producto.
         if (!productDAO.existsActiveSupplierProduct(
                 lot.getSupplierId(),
                 lot.getProductId())) {
@@ -93,18 +97,13 @@ public class InventoryService {
             );
         }
 
-        // Determinar el estado inicial del lote.
         lot.setStatus(calculateInitialStatus(lot));
 
-        // Registrar el lote.
         lotDAO.insert(lot);
     }
 
     /**
      * Determina el estado inicial según la fecha de vencimiento.
-     *
-     * @param lot lote que se desea evaluar
-     * @return estado correspondiente
      */
     public LotStatus calculateInitialStatus(Lot lot) {
 
@@ -133,10 +132,6 @@ public class InventoryService {
 
     /**
      * Consulta el proveedor asociado a un lote.
-     *
-     * @param lotId identificador del lote
-     * @return nombre del proveedor
-     * @throws SQLException si ocurre un error de base de datos
      */
     public String findSupplierByLot(int lotId) throws SQLException {
         return lotDAO.findSupplierByLot(lotId);
@@ -145,10 +140,6 @@ public class InventoryService {
     /**
      * Consulta los clientes que recibieron productos
      * provenientes de un lote.
-     *
-     * @param lotId identificador del lote
-     * @return lista de clientes relacionados con el lote
-     * @throws SQLException si ocurre un error de base de datos
      */
     public List<String> findCustomersByLot(int lotId) throws SQLException {
         return lotDAO.findCustomersByLot(lotId);
@@ -156,23 +147,13 @@ public class InventoryService {
 
     /**
      * Consulta los lotes que todavía tienen existencias.
-     *
-     * Incluye lotes disponibles, próximos a vencer,
-     * vencidos o en otros estados que conserven cantidad.
-     *
-     * @return lista de lotes con cantidad restante
-     * @throws SQLException si ocurre un error de base de datos
      */
     public List<Lot> findLotsWithRemainingQuantity() throws SQLException {
         return lotDAO.findLotsWithRemainingQuantity();
     }
 
     /**
-     * Consulta los lotes cuya fecha de vencimiento
-     * está dentro de los próximos siete días.
-     *
-     * @return lista de lotes próximos a vencer
-     * @throws SQLException si ocurre un error de base de datos
+     * Consulta los lotes próximos a vencer.
      */
     public List<Lot> findLotsNearExpiration() throws SQLException {
         return lotDAO.findLotsNearExpiration();
@@ -180,11 +161,6 @@ public class InventoryService {
 
     /**
      * Consulta los lotes almacenados en una ubicación específica.
-     *
-     * @param aisle pasillo
-     * @param shelf estante
-     * @return lista de lotes encontrados
-     * @throws SQLException si ocurre un error de base de datos
      */
     public List<Lot> findLotsByLocation(
             String aisle,
@@ -206,5 +182,200 @@ public class InventoryService {
                 aisle.trim(),
                 shelf.trim()
         );
+    }
+
+    // ---------- consultas que usa el menu de consola ----------
+
+    public List<Lot> findAllLots() throws SQLException {
+        return lotDAO.findAll();
+    }
+
+    public Lot findLotById(int lotId) throws SQLException {
+
+        if (lotId <= 0) {
+            throw new IllegalArgumentException(
+                    "El ID del lote debe ser valido."
+            );
+        }
+
+        Lot lot = lotDAO.findById(lotId);
+
+        if (lot == null) {
+            throw new IllegalArgumentException(
+                    "No existe el lote con id " + lotId + "."
+            );
+        }
+
+        return lot;
+    }
+
+    /**
+     * Busca un lote usando su ID o su numero de lote.
+     */
+    public Lot findLotByIdentifier(String identifier) throws SQLException {
+
+        if (identifier == null || identifier.trim().isEmpty()) {
+            throw new IllegalArgumentException(
+                    "Debe indicar el ID o numero del lote."
+            );
+        }
+
+        String value = identifier.trim();
+        Lot lot;
+
+        try {
+            int lotId = Integer.parseInt(value);
+
+            if (lotId <= 0) {
+                throw new IllegalArgumentException(
+                        "El ID del lote debe ser mayor que cero."
+                );
+            }
+
+            lot = lotDAO.findById(lotId);
+
+        } catch (NumberFormatException e) {
+            lot = lotDAO.findByLotNumber(value);
+        }
+
+        if (lot == null) {
+            throw new IllegalArgumentException(
+                    "No existe un lote con el identificador: " + value
+            );
+        }
+
+        return lot;
+    }
+
+    /**
+     * Consulta el registro activo de cuarentena de un lote.
+     */
+    public QuarantineRecord findActiveQuarantineByLot(int lotId)
+            throws SQLException {
+
+        if (lotId <= 0) {
+            throw new IllegalArgumentException(
+                    "El ID del lote debe ser valido."
+            );
+        }
+
+        return quarantineDAO.findActiveByLotId(lotId);
+    }
+
+    public List<Lot> findExpiredLotsWithStock() throws SQLException {
+
+        List<Lot> result = new ArrayList<>();
+
+        for (Lot lot : lotDAO.findByStatus(LotStatus.EXPIRED)) {
+            if (lot.getQuantity() != null
+                    && lot.getQuantity().signum() > 0) {
+                result.add(lot);
+            }
+        }
+
+        return result;
+    }
+
+    // Proveedores activos que suministran un producto (id -> nombre).
+    public Map<Integer, String> findSuppliersByProduct(int productId)
+            throws SQLException {
+
+        if (productId <= 0) {
+            throw new IllegalArgumentException(
+                    "El ID del producto debe ser valido."
+            );
+        }
+
+        if (productDAO.findById(productId) == null) {
+            throw new IllegalArgumentException(
+                    "El producto indicado no existe."
+            );
+        }
+
+        return productDAO.findActiveSuppliersByProduct(productId);
+    }
+
+    /**
+     * Consulta la categoría de un producto para recomendar
+     * su sección de almacenamiento.
+     */
+    public String findProductCategory(int productId) throws SQLException {
+
+        if (productId <= 0) {
+            throw new IllegalArgumentException(
+                    "El ID del producto debe ser valido."
+            );
+        }
+
+        if (productDAO.findById(productId) == null) {
+            throw new IllegalArgumentException(
+                    "El producto indicado no existe."
+            );
+        }
+
+        return productDAO.findCategoryNameByProduct(productId);
+    }
+
+    // =========================================================
+    // CONSULTAS DE UBICACION DE BODEGA
+    // =========================================================
+
+    /**
+     * Busca la sección de bodega correspondiente
+     * a la categoría de un producto.
+     */
+    public Map<Integer, String> findSectionByCategory(
+            String categoryName) throws SQLException {
+
+        if (categoryName == null || categoryName.trim().isEmpty()) {
+            throw new IllegalArgumentException(
+                    "La categoría del producto es obligatoria."
+            );
+        }
+
+        return lotDAO.findSectionByCategory(categoryName.trim());
+    }
+
+    /**
+     * Consulta los pasillos activos de una sección.
+     */
+    public Map<Integer, String> findAislesBySection(
+            int sectionId) throws SQLException {
+
+        if (sectionId <= 0) {
+            throw new IllegalArgumentException(
+                    "Debe seleccionar una sección válida."
+            );
+        }
+
+        return lotDAO.findAislesBySection(sectionId);
+    }
+
+    /**
+     * Consulta los estantes disponibles de un pasillo,
+     * incluyendo capacidad y posiciones ocupadas y libres.
+     */
+    public List<Map<String, Object>> findShelvesByAisle(
+            int aisleId) throws SQLException {
+
+        if (aisleId <= 0) {
+            throw new IllegalArgumentException(
+                    "Debe seleccionar un pasillo válido."
+            );
+        }
+
+        return lotDAO.findShelvesByAisle(aisleId);
+    }
+
+    // ID y nombre de cada producto.
+    public Map<Integer, String> findProductNames() throws SQLException {
+
+        Map<Integer, String> names = new HashMap<>();
+
+        for (Product product : productDAO.findAll()) {
+            names.put(product.getId(), product.getName());
+        }
+
+        return names;
     }
 }

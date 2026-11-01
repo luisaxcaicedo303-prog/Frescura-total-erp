@@ -1,5 +1,4 @@
 
-<?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
@@ -12,22 +11,13 @@
     <version>1.0-SNAPSHOT</version>
     <packaging>jar</packaging>
 
-    <!-- Configuración general del proyecto -->
     <properties>
-
-        <!-- Versión de Java -->
         <maven.compiler.release>21</maven.compiler.release>
-
-        <!-- Codificación -->
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-
-        <!-- Clase principal -->
         <exec.mainClass>com.frescuratotal.erp.Main</exec.mainClass>
 
-        <!-- Versiones de pruebas -->
         <junit.version>5.11.4</junit.version>
         <mockito.version>5.18.0</mockito.version>
-
     </properties>
 
     <dependencies>
@@ -39,6 +29,13 @@
             <version>8.4.0</version>
         </dependency>
 
+        <!-- BCrypt: verificacion de contrasenas -->
+        <dependency>
+            <groupId>org.mindrot</groupId>
+            <artifactId>jbcrypt</artifactId>
+            <version>0.4</version>
+        </dependency>
+
         <!-- JUnit 5: pruebas automatizadas -->
         <dependency>
             <groupId>org.junit.jupiter</groupId>
@@ -47,7 +44,7 @@
             <scope>test</scope>
         </dependency>
 
-        <!-- Mockito: simulación de objetos en pruebas -->
+        <!-- Mockito: simulacion de objetos en pruebas -->
         <dependency>
             <groupId>org.mockito</groupId>
             <artifactId>mockito-junit-jupiter</artifactId>
@@ -60,7 +57,7 @@
     <build>
         <plugins>
 
-            <!-- Compilación con Java 21 -->
+            <!-- Compilacion con Java 21 -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
@@ -70,14 +67,14 @@
                 </configuration>
             </plugin>
 
-            <!-- Ejecución de pruebas con JUnit 5 -->
+            <!-- Ejecucion de pruebas con JUnit 5 -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.5.4</version>
             </plugin>
 
-            <!-- Medición de cobertura de pruebas -->
+            <!-- Medicion de cobertura de pruebas -->
             <plugin>
                 <groupId>org.jacoco</groupId>
                 <artifactId>jacoco-maven-plugin</artifactId>
@@ -85,7 +82,6 @@
 
                 <executions>
 
-                    <!-- Instrumenta el código durante las pruebas -->
                     <execution>
                         <id>prepare-agent</id>
                         <goals>
@@ -93,7 +89,6 @@
                         </goals>
                     </execution>
 
-                    <!-- Genera el informe de cobertura -->
                     <execution>
                         <id>report</id>
                         <phase>verify</phase>
@@ -109,5 +104,3 @@
     </build>
 
 </project>
-
-    

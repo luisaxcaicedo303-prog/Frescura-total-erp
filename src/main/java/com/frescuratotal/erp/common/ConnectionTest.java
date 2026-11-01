@@ -6,7 +6,7 @@ package com.frescuratotal.erp.common;
 
 /**
  *
- * @author SARA SOFIA
+ * @author LUISA CAICEDO
  */
 
 

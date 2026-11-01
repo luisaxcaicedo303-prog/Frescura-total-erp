@@ -1,3 +1,5 @@
+
+
 /*
  * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
  * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
@@ -17,15 +19,15 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 public class ProductDAO {
 
-    
     private static final String SELECT_ALL =
             "SELECT * FROM productos";
 
-    
     public int insert(Product product) throws SQLException {
 
         validate(product);
@@ -46,7 +48,6 @@ public class ProductDAO {
 
             statement.executeUpdate();
 
-            
             try (ResultSet keys = statement.getGeneratedKeys()) {
                 if (keys.next()) {
                     int generatedId = keys.getInt(1);
@@ -61,7 +62,6 @@ public class ProductDAO {
         );
     }
 
-    
     public List<Product> findAll() throws SQLException {
 
         List<Product> products = new ArrayList<>();
@@ -79,7 +79,6 @@ public class ProductDAO {
         return products;
     }
 
-   
     public Product findById(int id) throws SQLException {
 
         String sql = SELECT_ALL + " WHERE id_producto = ?";
@@ -99,7 +98,6 @@ public class ProductDAO {
         return null;
     }
 
-    
     public List<Product> findByName(String name) throws SQLException {
 
         String sql = SELECT_ALL + " WHERE nombre LIKE ?";
@@ -121,7 +119,6 @@ public class ProductDAO {
         return products;
     }
 
-    
     public List<Product> findByCategory(int categoryId) throws SQLException {
 
         String sql = SELECT_ALL + " WHERE id_categoria = ?";
@@ -141,6 +138,33 @@ public class ProductDAO {
         }
 
         return products;
+    }
+
+    /**
+     * Consulta el nombre de la categoría de un producto.
+     */
+    public String findCategoryNameByProduct(int productId)
+            throws SQLException {
+
+        String sql = "SELECT c.nombre "
+                + "FROM productos p "
+                + "INNER JOIN categorias_producto c "
+                + "ON p.id_categoria = c.id_categoria "
+                + "WHERE p.id_producto = ?";
+
+        try (Connection connection = DatabaseConnection.getInstance().getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setInt(1, productId);
+
+            try (ResultSet resultSet = statement.executeQuery()) {
+                if (resultSet.next()) {
+                    return resultSet.getString("nombre");
+                }
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -174,6 +198,43 @@ public class ProductDAO {
                 return resultSet.next();
             }
         }
+    }
+
+    /**
+     * Proveedores ACTIVOS que suministran un producto (id -> nombre),
+     * ordenados por nombre. Usa la tabla productos_proveedor.
+     */
+    public Map<Integer, String> findActiveSuppliersByProduct(int productId)
+            throws SQLException {
+
+        if (productId <= 0) {
+            throw new IllegalArgumentException("El ID del producto debe ser valido.");
+        }
+
+        String sql = "SELECT p.id_proveedor, p.nombre "
+                + "FROM productos_proveedor pp "
+                + "INNER JOIN proveedores p "
+                + "ON pp.id_proveedor = p.id_proveedor "
+                + "WHERE pp.id_producto = ? "
+                + "AND p.activo = TRUE "
+                + "ORDER BY p.nombre ASC";
+
+        Map<Integer, String> suppliers = new LinkedHashMap<>();
+
+        try (Connection connection = DatabaseConnection.getInstance().getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setInt(1, productId);
+
+            try (ResultSet resultSet = statement.executeQuery()) {
+                while (resultSet.next()) {
+                    suppliers.put(resultSet.getInt("id_proveedor"),
+                            resultSet.getString("nombre"));
+                }
+            }
+        }
+
+        return suppliers;
     }
 
     public boolean update(Product product) throws SQLException {

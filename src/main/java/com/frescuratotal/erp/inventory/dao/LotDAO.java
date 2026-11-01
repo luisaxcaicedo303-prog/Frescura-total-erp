@@ -1,3 +1,5 @@
+
+
 /*
  * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
  * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
@@ -24,75 +26,162 @@ import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 public class LotDAO {
-    
 
     private static final String SELECT_ALL =
             "SELECT * FROM lotes_inventario";
 
-    // REGISTRAR LOTE
+    // REGISTRAR LOTE Y VALIDAR CAPACIDAD DEL ESTANTE
     public int insert(Lot lot) throws SQLException {
 
-        
         if (lot == null) {
             throw new IllegalArgumentException("El lote no puede ser null.");
         }
 
-        
         if (lot.getLotNumber() == null || lot.getLotNumber().isBlank()) {
             lot.setLotNumber(generateLotNumber());
         }
 
-        
         LocalDateTime entryDate = lot.getEntryDate() != null
                 ? lot.getEntryDate()
                 : LocalDateTime.now();
 
-        
         lot.setEntryDate(entryDate);
+        lot.setOccupiedPositions(1);
 
-        validate(lot);
-
-        String sql = "INSERT INTO lotes_inventario "
-                + "(numero_lote, id_producto, id_proveedor, fecha_ingreso, "
-                + "fecha_vencimiento, cantidad_inicial, cantidad, "
-                + "precio_compra, precio_venta, pasillo, estante, id_estado) "
-                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
-
-        try (Connection connection = DatabaseConnection.getInstance().getConnection();
-             PreparedStatement statement = connection.prepareStatement(
-                     sql, Statement.RETURN_GENERATED_KEYS)) {
-
-            
-            statement.setString(1, lot.getLotNumber());
-            statement.setInt(2, lot.getProductId());
-            statement.setInt(3, lot.getSupplierId());
-            statement.setTimestamp(4, Timestamp.valueOf(entryDate));
-            statement.setObject(5, lot.getExpirationDate());
-            statement.setBigDecimal(6, lot.getInitialQuantity());
-            statement.setBigDecimal(7, lot.getQuantity());
-            statement.setBigDecimal(8, lot.getPurchasePrice());
-            statement.setBigDecimal(9, lot.getSalePrice());
-            statement.setString(10, lot.getAisle());
-            statement.setString(11, lot.getShelf());
-            statement.setInt(12, lot.getStatus().getId());
-
-            statement.executeUpdate();
-
-            
-            try (ResultSet keys = statement.getGeneratedKeys()) {
-                if (keys.next()) {
-                    int generatedId = keys.getInt(1);
-                    lot.setId(generatedId);
-                    return generatedId;
-                }
-            }
+        if (lot.getShelfId() <= 0) {
+            throw new IllegalArgumentException(
+                    "Debe seleccionar un estante válido.");
         }
 
-        throw new SQLException("No se pudo obtener el ID del lote insertado.");
+        String sqlShelf = "SELECT e.codigo AS estante_codigo, "
+                + "e.capacidad_posiciones, "
+                + "p.codigo AS pasillo_codigo "
+                + "FROM estantes_bodega e "
+                + "INNER JOIN pasillos_bodega p "
+                + "ON e.id_pasillo = p.id_pasillo "
+                + "INNER JOIN secciones_bodega s "
+                + "ON p.id_seccion = s.id_seccion "
+                + "WHERE e.id_estante = ? "
+                + "AND e.activo = 1 "
+                + "AND p.activo = 1 "
+                + "AND s.activa = 1 "
+                + "FOR UPDATE";
+
+        String sqlOccupied = "SELECT COALESCE("
+                + "SUM(posiciones_ocupadas), 0) "
+                + "FROM lotes_inventario "
+                + "WHERE id_estante = ?";
+
+        String sqlInsert = "INSERT INTO lotes_inventario "
+                + "(numero_lote, id_producto, id_proveedor, fecha_ingreso, "
+                + "fecha_vencimiento, cantidad_inicial, cantidad, "
+                + "precio_compra, precio_venta, pasillo, estante, "
+                + "id_estante, posiciones_ocupadas, id_estado) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+
+        try (Connection connection =
+                DatabaseConnection.getInstance().getConnection()) {
+
+            connection.setAutoCommit(false);
+
+            try {
+                String aisleCode;
+                String shelfCode;
+                int capacity;
+
+                try (PreparedStatement statement =
+                        connection.prepareStatement(sqlShelf)) {
+
+                    statement.setInt(1, lot.getShelfId());
+
+                    try (ResultSet resultSet = statement.executeQuery()) {
+
+                        if (!resultSet.next()) {
+                            throw new SQLException(
+                                    "El estante seleccionado no existe "
+                                    + "o se encuentra inactivo.");
+                        }
+
+                        shelfCode = resultSet.getString("estante_codigo");
+                        aisleCode = resultSet.getString("pasillo_codigo");
+                        capacity = resultSet.getInt("capacidad_posiciones");
+                    }
+                }
+
+                int occupied = 0;
+
+                try (PreparedStatement statement =
+                        connection.prepareStatement(sqlOccupied)) {
+
+                    statement.setInt(1, lot.getShelfId());
+
+                    try (ResultSet resultSet = statement.executeQuery()) {
+                        if (resultSet.next()) {
+                            occupied = resultSet.getInt(1);
+                        }
+                    }
+                }
+
+                if (occupied + lot.getOccupiedPositions() > capacity) {
+                    throw new SQLException(
+                            "El estante " + shelfCode
+                            + " no tiene posiciones disponibles. "
+                            + "Capacidad: " + capacity
+                            + ", ocupadas: " + occupied + ".");
+                }
+
+                lot.setAisle(aisleCode);
+                lot.setShelf(shelfCode);
+
+                validate(lot);
+
+                try (PreparedStatement statement =
+                        connection.prepareStatement(
+                                sqlInsert, Statement.RETURN_GENERATED_KEYS)) {
+
+                    statement.setString(1, lot.getLotNumber());
+                    statement.setInt(2, lot.getProductId());
+                    statement.setInt(3, lot.getSupplierId());
+                    statement.setTimestamp(
+                            4, Timestamp.valueOf(entryDate));
+                    statement.setObject(5, lot.getExpirationDate());
+                    statement.setBigDecimal(6, lot.getInitialQuantity());
+                    statement.setBigDecimal(7, lot.getQuantity());
+                    statement.setBigDecimal(8, lot.getPurchasePrice());
+                    statement.setBigDecimal(9, lot.getSalePrice());
+                    statement.setString(10, lot.getAisle());
+                    statement.setString(11, lot.getShelf());
+                    statement.setInt(12, lot.getShelfId());
+                    statement.setInt(13, lot.getOccupiedPositions());
+                    statement.setInt(14, lot.getStatus().getId());
+
+                    statement.executeUpdate();
+
+                    try (ResultSet keys = statement.getGeneratedKeys()) {
+                        if (keys.next()) {
+                            int generatedId = keys.getInt(1);
+                            lot.setId(generatedId);
+
+                            connection.commit();
+                            return generatedId;
+                        }
+                    }
+                }
+
+                throw new SQLException(
+                        "No se pudo obtener el ID del lote insertado.");
+
+            } catch (SQLException | RuntimeException e) {
+                connection.rollback();
+                throw e;
+            }
+        }
     }
 
     // CONSULTAR TODOS LOS LOTES
@@ -427,7 +516,7 @@ public class LotDAO {
                 + "INNER JOIN ventas v ON c.id_cliente = v.id_cliente "
                 + "INNER JOIN detalles_venta dv ON v.id_venta = dv.id_venta "
                 + "WHERE dv.id_lote = ? "
-                + "AND v.id_estado <> 5 "   // 5 = Cancelada: ese cliente nunca recibio el producto
+                + "AND v.id_estado <> 5 "
                 + "ORDER BY c.nombre ASC";
 
         List<String> customers = new ArrayList<>();
@@ -591,6 +680,159 @@ public class LotDAO {
         }
     }
 
+    // =========================================================
+    // CONSULTAS DE UBICACION DE BODEGA
+    // =========================================================
+
+    /**
+     * Busca la sección de bodega que corresponde a una categoría.
+     *
+     * La categoría del producto debe coincidir con el nombre
+     * de la sección de almacenamiento.
+     */
+    public Map<Integer, String> findSectionByCategory(String categoryName)
+            throws SQLException {
+
+        if (categoryName == null || categoryName.isBlank()) {
+            throw new IllegalArgumentException(
+                    "La categoría del producto es obligatoria.");
+        }
+
+        String sql = "SELECT id_seccion, nombre "
+                + "FROM secciones_bodega "
+                + "WHERE activa = 1 "
+                + "AND LOWER(TRIM(nombre)) = LOWER(TRIM(?))";
+
+        Map<Integer, String> section = new LinkedHashMap<>();
+
+        try (Connection connection = DatabaseConnection.getInstance().getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setString(1, categoryName.trim());
+
+            try (ResultSet resultSet = statement.executeQuery()) {
+                while (resultSet.next()) {
+                    section.put(
+                            resultSet.getInt("id_seccion"),
+                            resultSet.getString("nombre")
+                    );
+                }
+            }
+        }
+
+        return section;
+    }
+
+    /**
+     * Consulta los pasillos activos de una sección.
+     *
+     * Retorna el ID del pasillo y su código.
+     */
+    public Map<Integer, String> findAislesBySection(int sectionId)
+            throws SQLException {
+
+        if (sectionId <= 0) {
+            throw new IllegalArgumentException(
+                    "Debe indicar una sección válida.");
+        }
+
+        String sql = "SELECT id_pasillo, codigo "
+                + "FROM pasillos_bodega "
+                + "WHERE id_seccion = ? "
+                + "AND activo = 1 "
+                + "ORDER BY codigo ASC";
+
+        Map<Integer, String> aisles = new LinkedHashMap<>();
+
+        try (Connection connection = DatabaseConnection.getInstance().getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setInt(1, sectionId);
+
+            try (ResultSet resultSet = statement.executeQuery()) {
+                while (resultSet.next()) {
+                    aisles.put(
+                            resultSet.getInt("id_pasillo"),
+                            resultSet.getString("codigo")
+                    );
+                }
+            }
+        }
+
+        return aisles;
+    }
+
+    /**
+     * Consulta los estantes activos de un pasillo.
+     *
+     * Incluye capacidad, posiciones ocupadas y posiciones disponibles.
+     * Los estantes con mayor disponibilidad aparecen primero.
+     */
+    public List<Map<String, Object>> findShelvesByAisle(int aisleId)
+            throws SQLException {
+
+        if (aisleId <= 0) {
+            throw new IllegalArgumentException(
+                    "Debe indicar un pasillo válido.");
+        }
+
+        String sql = "SELECT e.id_estante, "
+                + "e.codigo, "
+                + "e.nombre, "
+                + "e.capacidad_posiciones, "
+                + "COALESCE(SUM(l.posiciones_ocupadas), 0) "
+                + "AS posiciones_ocupadas, "
+                + "(e.capacidad_posiciones - "
+                + "COALESCE(SUM(l.posiciones_ocupadas), 0)) "
+                + "AS posiciones_disponibles "
+                + "FROM estantes_bodega e "
+                + "LEFT JOIN lotes_inventario l "
+                + "ON e.id_estante = l.id_estante "
+                + "WHERE e.id_pasillo = ? "
+                + "AND e.activo = 1 "
+                + "GROUP BY e.id_estante, e.codigo, e.nombre, "
+                + "e.capacidad_posiciones "
+                + "HAVING posiciones_disponibles > 0 "
+                + "ORDER BY posiciones_disponibles DESC, e.codigo ASC";
+
+        List<Map<String, Object>> shelves = new ArrayList<>();
+
+        try (Connection connection = DatabaseConnection.getInstance().getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setInt(1, aisleId);
+
+            try (ResultSet resultSet = statement.executeQuery()) {
+                while (resultSet.next()) {
+
+                    Map<String, Object> shelf = new LinkedHashMap<>();
+
+                    shelf.put("id_estante",
+                            resultSet.getInt("id_estante"));
+
+                    shelf.put("codigo",
+                            resultSet.getString("codigo"));
+
+                    shelf.put("nombre",
+                            resultSet.getString("nombre"));
+
+                    shelf.put("capacidad_posiciones",
+                            resultSet.getInt("capacidad_posiciones"));
+
+                    shelf.put("posiciones_ocupadas",
+                            resultSet.getInt("posiciones_ocupadas"));
+
+                    shelf.put("posiciones_disponibles",
+                            resultSet.getInt("posiciones_disponibles"));
+
+                    shelves.add(shelf);
+                }
+            }
+        }
+
+        return shelves;
+    }
+
     // GENERAR CODIGO UNICO DE LOTE
     private String generateLotNumber() {
 
@@ -675,6 +917,16 @@ public class LotDAO {
             throw new IllegalArgumentException(
                     "El estante no debe superar 50 caracteres.");
         }
+
+        if (lot.getShelfId() <= 0) {
+            throw new IllegalArgumentException(
+                    "Debe seleccionar un estante válido.");
+        }
+
+        if (lot.getOccupiedPositions() != 1) {
+            throw new IllegalArgumentException(
+                    "Un lote nuevo debe ocupar una posición.");
+        }
     }
 
     // VALIDAR VALORES DECIMAL(10,2)
@@ -718,6 +970,11 @@ public class LotDAO {
         lot.setSalePrice(resultSet.getBigDecimal("precio_venta"));
         lot.setAisle(resultSet.getString("pasillo"));
         lot.setShelf(resultSet.getString("estante"));
+
+        lot.setShelfId(resultSet.getInt("id_estante"));
+        lot.setOccupiedPositions(
+                resultSet.getInt("posiciones_ocupadas"));
+
         lot.setStatus(LotStatus.fromId(resultSet.getInt("id_estado")));
 
         return lot;
