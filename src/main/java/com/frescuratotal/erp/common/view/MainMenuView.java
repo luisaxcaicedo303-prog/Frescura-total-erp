@@ -1,3 +1,4 @@
+
 package com.frescuratotal.erp.common.view;
 
 import com.frescuratotal.erp.inventory.model.Lot;
@@ -22,6 +23,32 @@ public class MainMenuView {
         }
 
         this.scanner = scanner;
+    }
+
+    // Limpia la pantalla de la consola.
+    public void clearConsole() {
+
+        if (System.console() != null) {
+            System.out.print("\033[H\033[2J");
+            System.out.flush();
+        } else {
+            // Alternativa para la ventana Output de NetBeans.
+            for (int i = 0; i < 60; i++) {
+                System.out.println();
+            }
+        }
+    }
+
+    // Espera que el usuario presione ENTER.
+    public void pause() {
+        System.out.println();
+        System.out.print("  Presione ENTER para continuar...");
+
+        if (!scanner.hasNextLine()) {
+            throw new NoSuchElementException("Entrada cerrada.");
+        }
+
+        scanner.nextLine();
     }
 
     // cuadro de bienvenida

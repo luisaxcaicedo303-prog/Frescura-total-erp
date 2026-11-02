@@ -1,4 +1,5 @@
 
+
 package com.frescuratotal.erp.users.view;
 
 /*
@@ -14,6 +15,7 @@ package com.frescuratotal.erp.users.view;
 import com.frescuratotal.erp.users.model.User;
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.Scanner;
 
 /**
@@ -34,6 +36,32 @@ public class UserConsoleView {
         }
 
         this.scanner = scanner;
+    }
+
+    // Limpia la pantalla de la consola.
+    public void clearConsole() {
+
+        if (System.console() != null) {
+            System.out.print("\033[H\033[2J");
+            System.out.flush();
+        } else {
+            // Alternativa para la ventana Output de NetBeans.
+            for (int i = 0; i < 60; i++) {
+                System.out.println();
+            }
+        }
+    }
+
+    // Espera que el usuario presione ENTER.
+    public void pause() {
+        System.out.println();
+        System.out.print("  Presione ENTER para continuar...");
+
+        if (!scanner.hasNextLine()) {
+            throw new NoSuchElementException("Entrada cerrada.");
+        }
+
+        scanner.nextLine();
     }
 
     // Muestra el encabezado de la vista.
@@ -66,18 +94,33 @@ public class UserConsoleView {
     // Solicita el nombre del empleado.
     public String readName() {
         System.out.print("Nombre completo: ");
+
+        if (!scanner.hasNextLine()) {
+            throw new NoSuchElementException("Entrada cerrada.");
+        }
+
         return scanner.nextLine().trim();
     }
 
     // Solicita el correo electronico.
     public String readEmail() {
         System.out.print("Correo electronico: ");
+
+        if (!scanner.hasNextLine()) {
+            throw new NoSuchElementException("Entrada cerrada.");
+        }
+
         return scanner.nextLine().trim();
     }
 
     // Solicita la contrasena del empleado.
     public String readPassword() {
         System.out.print("Contrasena: ");
+
+        if (!scanner.hasNextLine()) {
+            throw new NoSuchElementException("Entrada cerrada.");
+        }
+
         return scanner.nextLine();
     }
 
@@ -106,6 +149,11 @@ public class UserConsoleView {
     // Solicita el correo para buscar un usuario.
     public String readSearchEmail() {
         System.out.print("Correo del usuario que desea buscar: ");
+
+        if (!scanner.hasNextLine()) {
+            throw new NoSuchElementException("Entrada cerrada.");
+        }
+
         return scanner.nextLine().trim();
     }
 
@@ -165,6 +213,10 @@ public class UserConsoleView {
 
         System.out.print(message + " (S/N): ");
 
+        if (!scanner.hasNextLine()) {
+            throw new NoSuchElementException("Entrada cerrada.");
+        }
+
         String answer = scanner.nextLine().trim();
 
         return answer.equalsIgnoreCase("S");
@@ -193,6 +245,10 @@ public class UserConsoleView {
         while (true) {
 
             System.out.print(message);
+
+            if (!scanner.hasNextLine()) {
+                throw new NoSuchElementException("Entrada cerrada.");
+            }
 
             String value = scanner.nextLine().trim();
 

@@ -1,3 +1,4 @@
+
 package com.frescuratotal.erp.users.controller;
 
 import com.frescuratotal.erp.users.model.User;
@@ -29,6 +30,7 @@ public class AuthController {
 
         while (true) {
 
+            view.clearConsole();
             view.showLoginBox();
 
             String email = view.readEmail();
@@ -39,6 +41,7 @@ public class AuthController {
 
             if (email.isEmpty()) {
                 view.showError("El correo es obligatorio.");
+                view.pause();
                 continue;
             }
 
@@ -46,6 +49,7 @@ public class AuthController {
 
             if (password.trim().isEmpty()) {
                 view.showError("La contrasena es obligatoria.");
+                view.pause();
                 continue;
             }
 
@@ -63,8 +67,11 @@ public class AuthController {
             if (failedAttempts >= MAX_ATTEMPTS) {
                 view.showError("Demasiados intentos fallidos. "
                         + "Intente de nuevo mas tarde.");
+                view.pause();
                 return null;
             }
+
+            view.pause();
         }
     }
 }

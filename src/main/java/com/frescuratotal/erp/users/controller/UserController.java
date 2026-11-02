@@ -1,3 +1,4 @@
+
 package com.frescuratotal.erp.users.controller;
 
 import com.frescuratotal.erp.users.service.UserService;
@@ -32,9 +33,17 @@ public class UserController {
 
         while (running) {
 
+            view.clearConsole();
             view.showMenu();
 
             int option = view.readOption();
+
+            if (option == 0) {
+                running = false;
+                continue;
+            }
+
+            view.clearConsole();
 
             try {
                 switch (option) {
@@ -44,7 +53,6 @@ public class UserController {
                     case 4 -> changeUserRole();
                     case 5 -> changeUserStatus(true);
                     case 6 -> changeUserStatus(false);
-                    case 0 -> running = false;
                     default -> view.showError("Opcion no valida.");
                 }
 
@@ -55,7 +63,13 @@ public class UserController {
                 view.showError("Error al consultar la base de datos: "
                         + e.getMessage());
             }
+
+            view.pause();
         }
+
+        view.clearConsole();
+        view.showMessage("Regresando al menu principal.");
+        view.pause();
     }
 
     // busca un usuario por correo

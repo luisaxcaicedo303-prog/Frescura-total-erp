@@ -1,11 +1,6 @@
+
 package com.frescuratotal.erp.inventory.view;
 
-import com.frescuratotal.erp.inventory.model.Lot;
-import com.frescuratotal.erp.inventory.model.ShelfAvailability;
-import com.frescuratotal.erp.inventory.model.LotStatus;
-import com.frescuratotal.erp.inventory.model.WasteRecord;
-import java.math.BigDecimal;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -15,8 +10,13 @@ import java.util.Scanner;
 import java.util.function.Predicate;
 
 /**
- * Vista de consola del modulo de inventario.
- * Solo muestra mensajes y lee lo que escribe el usuario: no toma decisiones de negocio.
+ * Nucleo de la vista de consola del modulo de inventario.
+ * Dibuja los paneles, muestra mensajes, lee lo que escribe el usuario
+ * y muestra el menu principal. No toma decisiones de negocio.
+ *
+ * Los listados de cada tema viven en LotView, ReceivingView y WasteView,
+ * que usan este nucleo para imprimir.
+ *
  * Los textos y los bordes usan solo caracteres ASCII (sin tildes ni caracteres de dibujo)
  * para que la alineacion se mantenga igual en cualquier fuente, zoom o consola.
  *
@@ -27,9 +27,6 @@ public class InventoryConsoleView {
     private static final int MIN_PANEL_WIDTH = 62;
     private static final int MAX_PANEL_WIDTH = 100;
     private static final int PANEL_PADDING = 2;
-
-    private static final DateTimeFormatter DATE_TIME =
-            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
     private final Scanner scanner;
     private boolean operationPanelOpen;
@@ -47,7 +44,40 @@ public class InventoryConsoleView {
         this.scanner = scanner;
     }
 
-    // ------------------------------------------------------------ menus
+    // ------------------------------------------------------------ limpieza de consola
+
+    /**
+     * Limpia la pantalla antes de mostrar una nueva pantalla.
+     * En NetBeans desplaza el contenido anterior.
+     */
+    public void clearConsole() {
+
+        if (System.console() != null) {
+            System.out.print("\033[H\033[2J");
+            System.out.flush();
+        } else {
+            // Alternativa para la ventana Output de NetBeans.
+            for (int i = 0; i < 60; i++) {
+                System.out.println();
+            }
+        }
+    }
+
+    /**
+     * Espera que el usuario presione ENTER.
+     */
+    public void pause() {
+        System.out.println();
+        System.out.print("  Presione ENTER para continuar...");
+
+        if (!scanner.hasNextLine()) {
+            throw new NoSuchElementException("Entrada cerrada.");
+        }
+
+        scanner.nextLine();
+    }
+
+    // ------------------------------------------------------------ menu principal
 
     private static final Map<Integer, String> MAIN_MENU_OPTIONS = new LinkedHashMap<>();
 
@@ -88,24 +118,6 @@ public class InventoryConsoleView {
         rows.add("[0]  Volver al menu principal");
 
         printPanel("FRESCURA TOTAL", rows);
-
-        return readInt("Seleccione una opcion");
-    }
-
-    public int showConsultMenu() {
-
-        List<String> rows = new ArrayList<>();
-
-        rows.add("[1]  Todos los lotes");
-        rows.add("[2]  Lotes con existencias");
-        rows.add("[3]  Lotes proximos a vencer (7 dias o menos)");
-        rows.add("[4]  Lotes por ubicacion (pasillo y estante)");
-        rows.add("[5]  Lotes en cuarentena pendientes de inspeccion");
-        rows.add("[6]  Buscar lotes por nombre de producto");
-        rows.add("");
-        rows.add("[0]  Volver al menu anterior");
-
-        printPanel("OPCIONES DE CONSULTA", rows);
 
         return readInt("Seleccione una opcion");
     }
@@ -173,8 +185,9 @@ public class InventoryConsoleView {
     /**
      * Dentro de una operacion imprime el contenido en el panel abierto.
      * Fuera de una operacion conserva los paneles independientes de los menus.
+     * Lo usan tambien LotView, ReceivingView y WasteView.
      */
-    private void printPanel(String title, List<String> rows) {
+    void printPanel(String title, List<String> rows) {
         if (operationPanelOpen) {
             if (title != null
                     && !title.equals(operationPanelTitle)
@@ -254,7 +267,7 @@ public class InventoryConsoleView {
         // Solo se parte en palabras cuando es mas larga que el panel.
         List<String> lines = text.length() <= availableWidth
                 ? List.of(text)
-                : wrapText(text, availableWidth);
+                : TextFormat.wrapText(text, availableWidth);
 
         for (String line : lines) {
 
@@ -265,51 +278,6 @@ public class InventoryConsoleView {
 
             System.out.println("|" + content + "|");
         }
-    }
-
-    /**
-     * Divide textos largos sin salirse del ancho disponible.
-     */
-    private List<String> wrapText(String text, int width) {
-
-        List<String> lines = new ArrayList<>();
-
-        if (text == null || text.isEmpty()) {
-            lines.add("");
-            return lines;
-        }
-
-        StringBuilder current = new StringBuilder();
-
-        for (String word : text.trim().split("\\s+")) {
-
-            while (word.length() > width) {
-
-                if (current.length() > 0) {
-                    lines.add(current.toString());
-                    current.setLength(0);
-                }
-
-                lines.add(word.substring(0, width));
-                word = word.substring(width);
-            }
-
-            if (current.length() == 0) {
-                current.append(word);
-            } else if (current.length() + 1 + word.length() <= width) {
-                current.append(' ').append(word);
-            } else {
-                lines.add(current.toString());
-                current.setLength(0);
-                current.append(word);
-            }
-        }
-
-        if (current.length() > 0 || lines.isEmpty()) {
-            lines.add(current.toString());
-        }
-
-        return lines;
     }
 
     // ------------------------------------------------------------ mensajes
@@ -378,382 +346,5 @@ public class InventoryConsoleView {
                 showError("Escriba un numero entero valido.");
             }
         }
-    }
-
-    // ------------------------------------------------------------ ubicaciones de bodega
-
-    public void showSections(Map<Integer, String> sections) {
-
-        List<String> rows = new ArrayList<>();
-
-        if (sections == null || sections.isEmpty()) {
-            rows.add("No existe una seccion activa para la categoria del producto.");
-        } else {
-            sections.forEach((id, name) ->
-                    rows.add(String.format("%3d - %s", id, name)));
-        }
-
-        printPanel("SECCION DE BODEGA", rows);
-    }
-
-    public void showAisles(Map<Integer, String> aisles) {
-
-        List<String> rows = new ArrayList<>();
-
-        if (aisles == null || aisles.isEmpty()) {
-            rows.add("No hay pasillos activos en esta seccion.");
-        } else {
-            aisles.forEach((id, code) ->
-                    rows.add(String.format("%3d - %s", id, code)));
-        }
-
-        printPanel("PASILLOS DISPONIBLES", rows);
-    }
-
-    public void showShelves(List<ShelfAvailability> shelves) {
-
-        List<String> rows = new ArrayList<>();
-
-        if (shelves == null || shelves.isEmpty()) {
-            rows.add("No hay estantes con posiciones disponibles en este pasillo.");
-        } else {
-
-            rows.add(String.format("%-6s %-15s %-20s %12s %12s %12s",
-                    "ID", "CODIGO", "NOMBRE", "CAPACIDAD", "OCUPADAS", "DISPONIBLES"));
-
-            rows.add("-".repeat(85));
-
-            for (ShelfAvailability shelf : shelves) {
-                rows.add(String.format("%-6s %-15s %-20s %12s %12s %12s",
-                        shelf.getId(),
-                        shelf.getCode(),
-                        shelf.getName(),
-                        shelf.getCapacity(),
-                        shelf.getOccupied(),
-                        shelf.getAvailable()));
-            }
-
-            rows.add("-".repeat(85));
-            rows.add("Seleccione el ID del estante donde se almacenara el lote.");
-        }
-
-        printPanel("ESTANTES DISPONIBLES", rows);
-    }
-
-    // ------------------------------------------------------------ listados
-
-    public void showLots(String title, List<Lot> lots, Map<Integer, String> productNames) {
-
-        List<String> rows = new ArrayList<>();
-
-        if (lots == null || lots.isEmpty()) {
-            rows.add("No se encontraron lotes.");
-            printPanel(title, rows);
-            return;
-        }
-
-        int[] widths = {3, 13, 12, 8, 10, 16, 10};
-        String[] headers = {
-            "ID", "LOTE", "PRODUCTO", "CANTIDAD",
-            "VENCE", "ESTADO", "UBICACION"
-        };
-
-        String border = tableBorder(widths);
-        rows.add(border);
-        rows.add(tableRow(widths, -1, headers));
-        rows.add(border);
-
-        for (Lot lot : lots) {
-            String[] values = {
-                String.valueOf(lot.getId()),
-                lot.getLotNumber(),
-                productName(lot.getProductId(), productNames),
-                plain(lot.getQuantity()),
-                String.valueOf(lot.getExpirationDate()),
-                statusLabel(lot.getStatus()),
-                lot.getAisle() + " / " + lot.getShelf()
-            };
-            rows.add(tableRow(widths, -1, values));
-            rows.add(border);
-        }
-
-        rows.add("Total: " + lots.size() + " lote(s).");
-        printPanel(title, rows);
-    }
-
-    public void showLotDetail(Lot lot, Map<Integer, String> productNames) {
-
-        List<String> rows = new ArrayList<>();
-
-        rows.add("Lote: " + lot.getLotNumber() + " (ID " + lot.getId() + ")");
-        rows.add("Producto: " + productName(lot.getProductId(), productNames));
-        rows.add("Cantidad inicial: " + plain(lot.getInitialQuantity()));
-        rows.add("Cantidad actual: " + plain(lot.getQuantity()));
-        rows.add("Fecha de ingreso: "
-                + (lot.getEntryDate() == null ? "-" : lot.getEntryDate().format(DATE_TIME)));
-        rows.add("Fecha de vencim.: " + lot.getExpirationDate()
-                + " (" + lot.daysUntilExpiration() + " dias)");
-        rows.add("Estado: " + statusLabel(lot.getStatus()));
-        rows.add("Ubicacion: " + lot.getAisle() + " / " + lot.getShelf());
-
-        printPanel("DETALLE DEL LOTE", rows);
-    }
-
-    public void showWasteRecords(List<WasteRecord> records,
-                                 Map<Integer, String> lotNumbers) {
-
-        List<String> rows = new ArrayList<>();
-
-        if (records == null || records.isEmpty()) {
-            rows.add("No hay mermas registradas.");
-            printPanel("REGISTRO DE MERMAS", rows);
-            return;
-        }
-
-        final int dateWidth = 10;
-        final int reasonWidth = 18;
-        final int maxUserWidth = 10;
-
-        int idWidth = "ID".length();
-        int lotWidth = "Lote".length();
-        int quantityWidth = "Cantidad".length();
-        int userWidth = "Usuario".length();
-        int inspectionWidth = "Insp.".length();
-
-        for (WasteRecord record : records) {
-            idWidth = Math.max(idWidth, String.valueOf(record.getId()).length());
-            lotWidth = Math.max(lotWidth, wasteLot(record, lotNumbers).length());
-            quantityWidth = Math.max(quantityWidth, plain(record.getQuantityLost()).length());
-            userWidth = Math.max(userWidth, wasteUser(record).length());
-            inspectionWidth = Math.max(inspectionWidth, wasteInspection(record).length());
-        }
-
-        idWidth = Math.min(idWidth, 6);
-        lotWidth = Math.min(lotWidth, 13);
-        quantityWidth = Math.min(quantityWidth, 8);
-        userWidth = Math.min(userWidth, maxUserWidth);
-        inspectionWidth = Math.min(inspectionWidth, 7);
-
-        int[] widths = {
-            idWidth, dateWidth, lotWidth, quantityWidth,
-            userWidth, inspectionWidth, reasonWidth
-        };
-
-        final int quantityColumn = 3;
-        String border = tableBorder(widths);
-
-        rows.add(border);
-        rows.add(tableRow(widths, quantityColumn, new String[]{
-            "ID", "Fecha", "Lote", "Cantidad", "Usuario", "Insp.", "Motivo"
-        }));
-        rows.add(border);
-
-        for (WasteRecord record : records) {
-            String date = record.getRegisteredAt() == null
-                    ? "-"
-                    : record.getRegisteredAt().toString().replace('T', ' ');
-
-            if (date.length() > dateWidth) {
-                date = date.substring(0, dateWidth);
-            }
-
-            String reason = record.getReason() == null ? "-" : record.getReason();
-            List<String> reasonLines = wrapText(reason, reasonWidth);
-
-            for (int i = 0; i < reasonLines.size(); i++) {
-                String[] cells = (i == 0)
-                        ? new String[]{
-                            String.valueOf(record.getId()),
-                            date,
-                            wasteLot(record, lotNumbers),
-                            plain(record.getQuantityLost()),
-                            cut(wasteUser(record), userWidth),
-                            wasteInspection(record),
-                            reasonLines.get(i)
-                        }
-                        : new String[]{"", "", "", "", "", "", reasonLines.get(i)};
-
-                rows.add(tableRow(widths, quantityColumn, cells));
-            }
-            rows.add(border);
-        }
-
-        rows.add("Total de mermas: " + records.size());
-        printPanel("REGISTRO DE MERMAS", rows);
-    }
-
-    private String tableBorder(int[] widths) {
-
-        StringBuilder border = new StringBuilder("+");
-
-        for (int width : widths) {
-            border.append("-".repeat(width + 2)).append('+');
-        }
-
-        return border.toString();
-    }
-
-    private String tableRow(int[] widths, int rightAlignedColumn, String[] cells) {
-
-        StringBuilder row = new StringBuilder("|");
-
-        for (int i = 0; i < widths.length; i++) {
-
-            String text = cells[i] == null ? "" : cells[i];
-
-            if (text.length() > widths[i]) {
-                text = text.substring(0, widths[i] - 1) + ".";
-            }
-
-            String padded = (i == rightAlignedColumn)
-                    ? String.format("%" + widths[i] + "s", text)
-                    : String.format("%-" + widths[i] + "s", text);
-
-            row.append(' ').append(padded).append(" |");
-        }
-
-        return row.toString();
-    }
-
-    private String wasteInspection(WasteRecord record) {
-        return record.getInspectionId() == null
-                ? "-"
-                : "#" + record.getInspectionId();
-    }
-
-    private String wasteLot(WasteRecord record, Map<Integer, String> lotNumbers) {
-        return lotNumbers.getOrDefault(
-                record.getLotId(), String.valueOf(record.getLotId()));
-    }
-
-    private String wasteUser(WasteRecord record) {
-        return record.getUser() == null ? "-" : record.getUser();
-    }
-
-    // ------------------------------------------------------------ listados de texto y productos
-
-    public void showTextList(String title, List<String> items, String emptyMessage) {
-
-        List<String> rows = new ArrayList<>();
-
-        if (items == null || items.isEmpty()) {
-            rows.add(emptyMessage);
-        } else {
-            for (String item : items) {
-                rows.add("- " + item);
-            }
-        }
-
-        printPanel(title, rows);
-    }
-
-    public void showProducts(Map<Integer, String> productNames) {
-
-        List<String> rows = new ArrayList<>();
-
-        if (productNames == null || productNames.isEmpty()) {
-            rows.add("No hay productos registrados.");
-        } else {
-            productNames.entrySet().stream()
-                    .sorted(Map.Entry.comparingByKey())
-                    .forEach(e -> rows.add(
-                            String.format("%3d - %s", e.getKey(), e.getValue())));
-        }
-
-        printPanel("PRODUCTOS", rows);
-    }
-
-    /**
-     * Muestra los productos encontrados en una pagina de resultados.
-     */
-    public void showProductSearchResults(
-            Map<Integer, String> products,
-            int page,
-            boolean hasPrevious,
-            boolean hasNext) {
-
-        List<String> rows = new ArrayList<>();
-
-        if (products == null || products.isEmpty()) {
-            rows.add("No se encontraron productos con ese nombre.");
-            rows.add("El producto debe registrarse primero en Gestion de productos.");
-        } else {
-            rows.add(String.format("%-10s %s", "ID", "PRODUCTO"));
-            rows.add("-".repeat(55));
-
-            products.forEach((id, name) ->
-                    rows.add(String.format("%-10d %s", id, name)));
-
-            rows.add("-".repeat(55));
-            rows.add("Pagina: " + (page + 1));
-            rows.add("Escriba el ID para seleccionar el producto.");
-
-            if (hasPrevious) {
-                rows.add("A - Pagina anterior");
-            }
-            if (hasNext) {
-                rows.add("N - Pagina siguiente");
-            }
-        }
-
-        rows.add("0 - Volver");
-        printPanel("PRODUCTOS ENCONTRADOS", rows);
-    }
-
-    public void showSuppliers(Map<Integer, String> suppliers) {
-
-        List<String> rows = new ArrayList<>();
-
-        rows.add("Proveedores que suministran este producto:");
-
-        if (suppliers == null || suppliers.isEmpty()) {
-            rows.add("No hay proveedores asociados a este producto.");
-        } else {
-            suppliers.forEach((id, name) ->
-                    rows.add(String.format("%3d - %s", id, name)));
-        }
-
-        printPanel("PROVEEDORES DEL PRODUCTO", rows);
-    }
-
-    // ------------------------------------------------------------ ayudas
-
-    public String statusLabel(LotStatus status) {
-
-        if (status == null) {
-            return "-";
-        }
-
-        switch (status) {
-            case AVAILABLE:
-                return "Disponible";
-            case NEAR_EXPIRY:
-                return "Proximo a vencer";
-            case EXPIRED:
-                return "Vencido";
-            case IN_QUARANTINE:
-                return "En cuarentena";
-            case REJECTED:
-                return "Rechazado";
-            default:
-                return status.name();
-        }
-    }
-
-    private String productName(int productId, Map<Integer, String> productNames) {
-
-        if (productNames != null && productNames.containsKey(productId)) {
-            return productNames.get(productId);
-        }
-
-        return "Producto #" + productId;
-    }
-
-    private String plain(BigDecimal value) {
-        return value == null ? "-" : value.stripTrailingZeros().toPlainString();
-    }
-
-    private String cut(String text, int max) {
-        return text.length() <= max ? text : text.substring(0, max - 1) + ".";
     }
 }

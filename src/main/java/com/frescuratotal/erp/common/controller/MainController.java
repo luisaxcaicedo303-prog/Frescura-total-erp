@@ -1,3 +1,4 @@
+
 package com.frescuratotal.erp.common.controller;
 
 import com.frescuratotal.erp.common.view.MainMenuView;
@@ -40,7 +41,9 @@ public class MainController {
     // flujo completo de la aplicacion
     public void run() {
 
+        view.clearConsole();
         view.showWelcome();
+        view.pause();
 
         try {
             AuthController auth =
@@ -49,19 +52,26 @@ public class MainController {
             User user = auth.login();
 
             if (user == null) {
+                view.clearConsole();
                 view.showShortGoodbye();
                 return;
             }
 
+            view.clearConsole();
             view.showLoginSuccess(user);
+            view.pause();
 
+            view.clearConsole();
             runDailyExpirationProcess();
             showExpirationAlerts(user);
+            view.pause();
 
             boolean running = true;
 
             while (running) {
                 try {
+                    view.clearConsole();
+
                     int option = view.readOption(user);
                     running = handleOption(option, user);
 
@@ -69,19 +79,25 @@ public class MainController {
                     running = false;
 
                 } catch (SQLException e) {
+                    view.clearConsole();
                     view.showError("Error de base de datos: "
                             + e.getMessage());
+                    view.pause();
                 }
             }
 
         } catch (NoSuchElementException e) {
+            view.clearConsole();
             view.showInputClosed();
 
         } catch (SQLException e) {
+            view.clearConsole();
             view.showError("No se pudo conectar o consultar "
                     + "la base de datos: " + e.getMessage());
+            view.pause();
         }
 
+        view.clearConsole();
         view.showSessionEnd();
     }
 
@@ -125,22 +141,46 @@ public class MainController {
     private boolean handleOption(int option, User user) throws SQLException {
 
         if (!canAccessModule(option, user)) {
-            System.out.println("[ERROR] Su rol no tiene permiso "
+            view.clearConsole();
+            view.showError("Su rol no tiene permiso "
                     + "para acceder a ese modulo.");
+            view.pause();
             return true;
         }
 
         switch (option) {
             case 1 -> new InventoryController(
                     new InventoryConsoleView(scanner), user).start();
-            case 2 -> view.showNotAvailable("Proveedores y Compras");
-            case 3 -> view.showNotAvailable("Ventas y Facturacion");
-            case 4 -> view.showNotAvailable("Logistica y Entregas");
+
+            case 2 -> {
+                view.clearConsole();
+                view.showNotAvailable("Proveedores y Compras");
+                view.pause();
+            }
+
+            case 3 -> {
+                view.clearConsole();
+                view.showNotAvailable("Ventas y Facturacion");
+                view.pause();
+            }
+
+            case 4 -> {
+                view.clearConsole();
+                view.showNotAvailable("Logistica y Entregas");
+                view.pause();
+            }
+
             case 5 -> new UserController(new UserConsoleView(scanner)).start();
+
             case 0 -> {
                 return false;
             }
-            default -> System.out.println("[ERROR] Opcion no valida.");
+
+            default -> {
+                view.clearConsole();
+                view.showError("Opcion no valida.");
+                view.pause();
+            }
         }
 
         return true;
