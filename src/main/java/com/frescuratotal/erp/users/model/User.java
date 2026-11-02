@@ -1,5 +1,5 @@
 
-package com.frescuratotal.erp.common;
+package com.frescuratotal.erp.users.model;
 
 /**
  *

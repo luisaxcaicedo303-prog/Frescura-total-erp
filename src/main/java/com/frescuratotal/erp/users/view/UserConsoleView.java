@@ -1,5 +1,5 @@
 
-package com.frescuratotal.erp.view;
+package com.frescuratotal.erp.users.view;
 
 /*
  * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
@@ -11,7 +11,7 @@ package com.frescuratotal.erp.view;
  * @author LUISA CAICEDO
  */
 
-import com.frescuratotal.erp.common.User;
+import com.frescuratotal.erp.users.model.User;
 import java.util.List;
 import java.util.Map;
 import java.util.Scanner;

@@ -1,6 +1,7 @@
 package com.frescuratotal.erp.inventory.view;
 
 import com.frescuratotal.erp.inventory.model.Lot;
+import com.frescuratotal.erp.inventory.model.ShelfAvailability;
 import com.frescuratotal.erp.inventory.model.LotStatus;
 import com.frescuratotal.erp.inventory.model.WasteRecord;
 import java.math.BigDecimal;
@@ -409,7 +410,7 @@ public class InventoryConsoleView {
         printPanel("PASILLOS DISPONIBLES", rows);
     }
 
-    public void showShelves(List<Map<String, Object>> shelves) {
+    public void showShelves(List<ShelfAvailability> shelves) {
 
         List<String> rows = new ArrayList<>();
 
@@ -422,14 +423,14 @@ public class InventoryConsoleView {
 
             rows.add("-".repeat(85));
 
-            for (Map<String, Object> shelf : shelves) {
+            for (ShelfAvailability shelf : shelves) {
                 rows.add(String.format("%-6s %-15s %-20s %12s %12s %12s",
-                        shelf.get("id_estante"),
-                        shelf.get("codigo"),
-                        shelf.get("nombre"),
-                        shelf.get("capacidad_posiciones"),
-                        shelf.get("posiciones_ocupadas"),
-                        shelf.get("posiciones_disponibles")));
+                        shelf.getId(),
+                        shelf.getCode(),
+                        shelf.getName(),
+                        shelf.getCapacity(),
+                        shelf.getOccupied(),
+                        shelf.getAvailable()));
             }
 
             rows.add("-".repeat(85));

@@ -1,6 +1,6 @@
 
 
-package com.frescuratotal.erp.service;
+package com.frescuratotal.erp.users.service;
 
 /*
  * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
@@ -12,8 +12,8 @@ package com.frescuratotal.erp.service;
  * @author LUISA CAICEDO
  */
 
-import com.frescuratotal.erp.common.User;
-import com.frescuratotal.erp.common.UserDAO;
+import com.frescuratotal.erp.users.model.User;
+import com.frescuratotal.erp.users.dao.UserDAO;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Map;
@@ -27,6 +27,13 @@ public class UserService {
 
     public UserService() {
         this.userDAO = new UserDAO();
+    }
+
+    // Valida las credenciales y devuelve el usuario si son correctas.
+    public User authenticate(String email, String password)
+            throws SQLException {
+
+        return userDAO.authenticate(email, password);
     }
 
     // Consulta todos los usuarios registrados.

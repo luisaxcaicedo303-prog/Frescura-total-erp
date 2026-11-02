@@ -1,0 +1,70 @@
+package com.frescuratotal.erp.users.controller;
+
+import com.frescuratotal.erp.users.model.User;
+import com.frescuratotal.erp.users.service.UserService;
+import com.frescuratotal.erp.users.view.LoginView;
+import java.sql.SQLException;
+
+/**
+ * Maneja el inicio de sesion.
+ *
+ * @author LUISA CAICEDO
+ */
+public class AuthController {
+
+    private static final int MAX_ATTEMPTS = 5;
+
+    private final LoginView view;
+    private final UserService userService;
+
+    public AuthController(LoginView view, UserService userService) {
+        this.view = view;
+        this.userService = userService;
+    }
+
+    // devuelve el usuario o null si sale o se pasa de intentos
+    public User login() throws SQLException {
+
+        int failedAttempts = 0;
+
+        while (true) {
+
+            view.showLoginBox();
+
+            String email = view.readEmail();
+
+            if ("0".equals(email)) {
+                return null;
+            }
+
+            if (email.isEmpty()) {
+                view.showError("El correo es obligatorio.");
+                continue;
+            }
+
+            String password = view.readPassword();
+
+            if (password.trim().isEmpty()) {
+                view.showError("La contrasena es obligatoria.");
+                continue;
+            }
+
+            User user = userService.authenticate(email, password);
+
+            if (user != null) {
+                return user;
+            }
+
+            view.showError("Correo o contrasena incorrectos "
+                    + "o usuario inactivo.");
+
+            failedAttempts++;
+
+            if (failedAttempts >= MAX_ATTEMPTS) {
+                view.showError("Demasiados intentos fallidos. "
+                        + "Intente de nuevo mas tarde.");
+                return null;
+            }
+        }
+    }
+}

@@ -5,9 +5,10 @@ package com.frescuratotal.erp.inventory.controller;
  *
  * @author LUISA CAICEDO
  */
-import com.frescuratotal.erp.common.User;
+import com.frescuratotal.erp.users.model.User;
 import com.frescuratotal.erp.inventory.model.InspectionResult;
 import com.frescuratotal.erp.inventory.model.Lot;
+import com.frescuratotal.erp.inventory.model.ShelfAvailability;
 import com.frescuratotal.erp.inventory.model.LotStatus;
 import com.frescuratotal.erp.inventory.model.QuarantineRecord;
 import com.frescuratotal.erp.inventory.model.WasteRecord;
@@ -261,7 +262,7 @@ public class InventoryController {
         view.showAisles(aisles);
         int aisleId = selectMapId(aisles, "ID del pasillo");
 
-        List<Map<String, Object>> shelves = inventoryService.findShelvesByAisle(aisleId);
+        List<ShelfAvailability> shelves = inventoryService.findShelvesByAisle(aisleId);
         if (shelves.isEmpty()) {
             view.showError("El pasillo seleccionado no tiene estantes con posiciones disponibles.");
             return;
@@ -391,11 +392,10 @@ public class InventoryController {
         }
     }
 
-    private int selectShelfId(List<Map<String, Object>> shelves) {
+    private int selectShelfId(List<ShelfAvailability> shelves) {
         List<Integer> availableIds = new ArrayList<>();
-        for (Map<String, Object> shelf : shelves) {
-            Object value = shelf.get("id_estante");
-            if (value instanceof Number) availableIds.add(((Number) value).intValue());
+        for (ShelfAvailability shelf : shelves) {
+            availableIds.add(shelf.getId());
         }
 
         while (true) {

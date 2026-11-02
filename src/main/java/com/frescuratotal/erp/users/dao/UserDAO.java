@@ -1,12 +1,14 @@
 
 
-package com.frescuratotal.erp.common;
+package com.frescuratotal.erp.users.dao;
 
 /**
  *
  * @author LUISA CAICEDO
  */
 
+import com.frescuratotal.erp.common.DatabaseConnection;
+import com.frescuratotal.erp.users.model.User;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;

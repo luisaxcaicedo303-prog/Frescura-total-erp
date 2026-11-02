@@ -8,10 +8,12 @@ package com.frescuratotal.erp.inventory.service;
 import com.frescuratotal.erp.inventory.dao.LotDAO;
 import com.frescuratotal.erp.inventory.dao.ProductDAO;
 import com.frescuratotal.erp.inventory.dao.QuarantineRecordDAO;
+import com.frescuratotal.erp.inventory.dao.WarehouseLocationDAO;
 import com.frescuratotal.erp.inventory.model.Lot;
 import com.frescuratotal.erp.inventory.model.LotStatus;
 import com.frescuratotal.erp.inventory.model.Product;
 import com.frescuratotal.erp.inventory.model.QuarantineRecord;
+import com.frescuratotal.erp.inventory.model.ShelfAvailability;
 
 import java.sql.SQLException;
 import java.util.ArrayList;
@@ -30,21 +32,31 @@ public class InventoryService {
     private final LotDAO lotDAO;
     private final ProductDAO productDAO;
     private final QuarantineRecordDAO quarantineDAO;
+    private final WarehouseLocationDAO locationDAO;
 
     public InventoryService() {
-        this(new LotDAO(), new ProductDAO(), new QuarantineRecordDAO());
+        this(new LotDAO(), new ProductDAO(), new QuarantineRecordDAO(),
+                new WarehouseLocationDAO());
     }
 
     public InventoryService(LotDAO lotDAO, ProductDAO productDAO) {
-        this(lotDAO, productDAO, new QuarantineRecordDAO());
+        this(lotDAO, productDAO, new QuarantineRecordDAO(),
+                new WarehouseLocationDAO());
     }
 
     public InventoryService(LotDAO lotDAO, ProductDAO productDAO,
             QuarantineRecordDAO quarantineDAO) {
+        this(lotDAO, productDAO, quarantineDAO, new WarehouseLocationDAO());
+    }
+
+    public InventoryService(LotDAO lotDAO, ProductDAO productDAO,
+            QuarantineRecordDAO quarantineDAO,
+            WarehouseLocationDAO locationDAO) {
 
         this.lotDAO = Objects.requireNonNull(lotDAO);
         this.productDAO = Objects.requireNonNull(productDAO);
         this.quarantineDAO = Objects.requireNonNull(quarantineDAO);
+        this.locationDAO = Objects.requireNonNull(locationDAO);
     }
 
     /**
@@ -342,51 +354,43 @@ public class InventoryService {
     // CONSULTAS DE UBICACION DE BODEGA
     // =========================================================
 
-    /**
-     * Busca la sección de bodega correspondiente
-     * a la categoría de un producto.
-     */
+    // seccion de bodega que corresponde a la categoria del producto
     public Map<Integer, String> findSectionByCategory(
             String categoryName) throws SQLException {
 
         if (categoryName == null || categoryName.trim().isEmpty()) {
             throw new IllegalArgumentException(
-                    "La categoría del producto es obligatoria."
+                    "La categoria del producto es obligatoria."
             );
         }
 
-        return lotDAO.findSectionByCategory(categoryName.trim());
+        return locationDAO.findSectionByCategory(categoryName.trim());
     }
 
-    /**
-     * Consulta los pasillos activos de una sección.
-     */
+    // pasillos activos de una seccion
     public Map<Integer, String> findAislesBySection(
             int sectionId) throws SQLException {
 
         if (sectionId <= 0) {
             throw new IllegalArgumentException(
-                    "Debe seleccionar una sección válida."
+                    "Debe seleccionar una seccion valida."
             );
         }
 
-        return lotDAO.findAislesBySection(sectionId);
+        return locationDAO.findAislesBySection(sectionId);
     }
 
-    /**
-     * Consulta los estantes disponibles de un pasillo,
-     * incluyendo capacidad y posiciones ocupadas y libres.
-     */
-    public List<Map<String, Object>> findShelvesByAisle(
+    // estantes con espacio libre de un pasillo
+    public List<ShelfAvailability> findShelvesByAisle(
             int aisleId) throws SQLException {
 
         if (aisleId <= 0) {
             throw new IllegalArgumentException(
-                    "Debe seleccionar un pasillo válido."
+                    "Debe seleccionar un pasillo valido."
             );
         }
 
-        return lotDAO.findShelvesByAisle(aisleId);
+        return locationDAO.findShelvesByAisle(aisleId);
     }
 
     // ID y nombre de cada producto.

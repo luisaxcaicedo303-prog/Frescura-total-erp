@@ -7,8 +7,8 @@ package com.frescuratotal.erp.inventory.service;
  */
 
 import com.frescuratotal.erp.common.DatabaseConnection;
-import com.frescuratotal.erp.common.User;
-import com.frescuratotal.erp.common.UserDAO;
+import com.frescuratotal.erp.users.model.User;
+import com.frescuratotal.erp.users.dao.UserDAO;
 import com.frescuratotal.erp.inventory.dao.LotDAO;
 import com.frescuratotal.erp.inventory.dao.QualityInspectionDAO;
 import com.frescuratotal.erp.inventory.dao.QuarantineRecordDAO;
