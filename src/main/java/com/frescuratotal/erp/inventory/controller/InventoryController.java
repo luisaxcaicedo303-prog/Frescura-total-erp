@@ -8,6 +8,7 @@ package com.frescuratotal.erp.inventory.controller;
 import com.frescuratotal.erp.users.model.User;
 import com.frescuratotal.erp.inventory.model.InspectionResult;
 import com.frescuratotal.erp.inventory.model.Lot;
+import com.frescuratotal.erp.inventory.model.LotSale;
 import com.frescuratotal.erp.inventory.model.ShelfAvailability;
 import com.frescuratotal.erp.inventory.model.LotStatus;
 import com.frescuratotal.erp.inventory.model.QuarantineRecord;
@@ -511,9 +512,22 @@ public class InventoryController {
         String supplier = inventoryService.findSupplierByLot(lotId);
         view.showMessage("Proveedor: " + (supplier == null ? "-" : supplier));
 
-        List<String> customers = inventoryService.findCustomersByLot(lotId);
+        List<String> customers = new ArrayList<>();
+        for (LotSale sale : inventoryService.findSalesByLot(lotId)) {
+            customers.add(formatSale(sale));
+        }
         view.showTextList("Ventas de este lote (cliente | venta | fecha | cantidad | estado):",
                 customers, "Ningun cliente ha recibido este lote.");
+    }
+
+    // arma el texto de una venta para mostrarlo en pantalla
+    private String formatSale(LotSale sale) {
+        return sale.getCustomerName() + " (" + sale.getCustomerDocument() + ")"
+                + " | Venta " + sale.getSaleNumber()
+                + " | " + (sale.getSaleDate() == null ? "-" : sale.getSaleDate())
+                + " | Cantidad: "
+                + sale.getQuantity().stripTrailingZeros().toPlainString()
+                + " | Estado: " + sale.getSaleStatus();
     }
 
     // ------------------------------------------------------------

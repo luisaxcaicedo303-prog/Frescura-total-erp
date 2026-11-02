@@ -470,43 +470,6 @@ public class LotDAO {
         return lots;
     }
 
-    // PROVEEDOR DE CADA LOTE CON EXISTENCIAS EN UNA UBICACION (UNA SOLA CONSULTA)
-    public Map<Integer, String> findSupplierNamesByLocation(
-            String aisle,
-            String shelf) throws SQLException {
-
-        if (aisle == null || aisle.isBlank()
-                || shelf == null || shelf.isBlank()) {
-            throw new IllegalArgumentException(
-                    "El pasillo y el estante son obligatorios.");
-        }
-
-        String sql = "SELECT li.id_lote, p.nombre "
-                + "FROM lotes_inventario li "
-                + "INNER JOIN proveedores p "
-                + "ON li.id_proveedor = p.id_proveedor "
-                + "WHERE li.pasillo = ? AND li.estante = ? "
-                + "AND li.cantidad > 0";
-
-        Map<Integer, String> suppliers = new LinkedHashMap<>();
-
-        try (Connection connection = DatabaseConnection.getInstance().getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
-
-            statement.setString(1, aisle);
-            statement.setString(2, shelf);
-
-            try (ResultSet resultSet = statement.executeQuery()) {
-                while (resultSet.next()) {
-                    suppliers.put(resultSet.getInt("id_lote"),
-                            resultSet.getString("nombre"));
-                }
-            }
-        }
-
-        return suppliers;
-    }
-
     // BUSCAR LOTES CON EXISTENCIAS POR NOMBRE DE PRODUCTO
     public List<Lot> findWithStockByProductName(String productName)
             throws SQLException {
@@ -539,89 +502,6 @@ public class LotDAO {
         }
 
         return lots;
-    }
-
-    // CONSULTAR PROVEEDOR ASOCIADO A UN LOTE
-    public String findSupplierByLot(int lotId) throws SQLException {
-
-        if (lotId <= 0) {
-            throw new IllegalArgumentException(
-                    "El ID del lote debe ser valido.");
-        }
-
-        String sql = "SELECT p.nombre "
-                + "FROM proveedores p "
-                + "INNER JOIN lotes_inventario li "
-                + "ON p.id_proveedor = li.id_proveedor "
-                + "WHERE li.id_lote = ?";
-
-        try (Connection connection = DatabaseConnection.getInstance().getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
-
-            statement.setInt(1, lotId);
-
-            try (ResultSet resultSet = statement.executeQuery()) {
-                if (resultSet.next()) {
-                    return resultSet.getString("nombre");
-                }
-            }
-        }
-
-        return null;
-    }
-
-    // CONSULTAR CLIENTES QUE RECIBIERON PRODUCTOS DE UN LOTE
-    public List<String> findCustomersByLot(int lotId)
-            throws SQLException {
-
-        if (lotId <= 0) {
-            throw new IllegalArgumentException(
-                    "El ID del lote debe ser valido.");
-        }
-
-        // Una fila por venta: cliente, numero de venta, fecha, cantidad y estado.
-        // Se excluyen las ventas canceladas (estado 5).
-        String sql = "SELECT c.nombre, c.documento, v.numero_venta, "
-                + "v.fecha_venta, dv.cantidad_vendida, ev.nombre AS estado_venta "
-                + "FROM clientes c "
-                + "INNER JOIN ventas v ON c.id_cliente = v.id_cliente "
-                + "INNER JOIN detalles_venta dv ON v.id_venta = dv.id_venta "
-                + "INNER JOIN estados_venta ev ON v.id_estado = ev.id_estado "
-                + "WHERE dv.id_lote = ? "
-                + "AND v.id_estado <> 5 "
-                + "ORDER BY v.fecha_venta ASC, c.nombre ASC";
-
-        List<String> customers = new ArrayList<>();
-
-        try (Connection connection = DatabaseConnection.getInstance().getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
-
-            statement.setInt(1, lotId);
-
-            try (ResultSet resultSet = statement.executeQuery()) {
-                while (resultSet.next()) {
-
-                    String name = resultSet.getString("nombre");
-                    String document = resultSet.getString("documento");
-                    String saleNumber = resultSet.getString("numero_venta");
-                    Timestamp saleDate = resultSet.getTimestamp("fecha_venta");
-                    BigDecimal soldQuantity =
-                            resultSet.getBigDecimal("cantidad_vendida");
-                    String saleStatus = resultSet.getString("estado_venta");
-
-                    customers.add(name + " (" + document + ")"
-                            + " | Venta " + saleNumber
-                            + " | " + (saleDate == null
-                                    ? "-"
-                                    : saleDate.toLocalDateTime().toLocalDate())
-                            + " | Cantidad: "
-                            + soldQuantity.stripTrailingZeros().toPlainString()
-                            + " | Estado: " + saleStatus);
-                }
-            }
-        }
-
-        return customers;
     }
 
     // CONSULTAR LOTES PROXIMOS A VENCER CON EXISTENCIAS

@@ -138,42 +138,6 @@ public class LotDAOTest {
     }
 
     @Test
-    void testFindCustomersByLot() throws SQLException {
-
-        List<String> customers = lotDAO.findCustomersByLot(1);
-
-        assertNotNull(customers, "La lista de clientes no debe ser null.");
-
-        System.out.println("Clientes relacionados con el lote 1: "
-                + customers.size());
-
-        for (String customer : customers) {
-            assertNotNull(customer);
-            assertFalse(customer.isBlank());
-        }
-    }
-
-    // NUEVAS PRUEBAS DE TRAZABILIDAD
-
-    @Test
-    void testFindSupplierByLot() throws SQLException {
-
-        String supplier = lotDAO.findSupplierByLot(1);
-
-        assertNotNull(
-                supplier,
-                "El lote 1 debe tener un proveedor asociado."
-        );
-
-        assertEquals(
-                "Fruver Antioquia Ltda.",
-                supplier
-        );
-
-        System.out.println("Proveedor del lote 1: " + supplier);
-    }
-
-    @Test
     void testFindLotsWithRemainingQuantity() throws SQLException {
 
         List<Lot> lots = lotDAO.findLotsWithRemainingQuantity();

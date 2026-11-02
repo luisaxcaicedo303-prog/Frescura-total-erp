@@ -7,9 +7,11 @@ package com.frescuratotal.erp.inventory.service;
  */
 import com.frescuratotal.erp.inventory.dao.LotDAO;
 import com.frescuratotal.erp.inventory.dao.ProductDAO;
+import com.frescuratotal.erp.inventory.dao.LotTraceabilityDAO;
 import com.frescuratotal.erp.inventory.dao.QuarantineRecordDAO;
 import com.frescuratotal.erp.inventory.dao.WarehouseLocationDAO;
 import com.frescuratotal.erp.inventory.model.Lot;
+import com.frescuratotal.erp.inventory.model.LotSale;
 import com.frescuratotal.erp.inventory.model.LotStatus;
 import com.frescuratotal.erp.inventory.model.Product;
 import com.frescuratotal.erp.inventory.model.QuarantineRecord;
@@ -33,6 +35,7 @@ public class InventoryService {
     private final ProductDAO productDAO;
     private final QuarantineRecordDAO quarantineDAO;
     private final WarehouseLocationDAO locationDAO;
+    private final LotTraceabilityDAO traceabilityDAO;
 
     public InventoryService() {
         this(new LotDAO(), new ProductDAO(), new QuarantineRecordDAO(),
@@ -52,11 +55,20 @@ public class InventoryService {
     public InventoryService(LotDAO lotDAO, ProductDAO productDAO,
             QuarantineRecordDAO quarantineDAO,
             WarehouseLocationDAO locationDAO) {
+        this(lotDAO, productDAO, quarantineDAO, locationDAO,
+                new LotTraceabilityDAO());
+    }
+
+    public InventoryService(LotDAO lotDAO, ProductDAO productDAO,
+            QuarantineRecordDAO quarantineDAO,
+            WarehouseLocationDAO locationDAO,
+            LotTraceabilityDAO traceabilityDAO) {
 
         this.lotDAO = Objects.requireNonNull(lotDAO);
         this.productDAO = Objects.requireNonNull(productDAO);
         this.quarantineDAO = Objects.requireNonNull(quarantineDAO);
         this.locationDAO = Objects.requireNonNull(locationDAO);
+        this.traceabilityDAO = Objects.requireNonNull(traceabilityDAO);
     }
 
     /**
@@ -141,15 +153,15 @@ public class InventoryService {
      * Consulta el proveedor asociado a un lote.
      */
     public String findSupplierByLot(int lotId) throws SQLException {
-        return lotDAO.findSupplierByLot(lotId);
+        return traceabilityDAO.findSupplierByLot(lotId);
     }
 
     /**
      * Consulta los clientes que recibieron productos
      * provenientes de un lote.
      */
-    public List<String> findCustomersByLot(int lotId) throws SQLException {
-        return lotDAO.findCustomersByLot(lotId);
+    public List<LotSale> findSalesByLot(int lotId) throws SQLException {
+        return traceabilityDAO.findSalesByLot(lotId);
     }
 
     /**
@@ -199,7 +211,7 @@ public class InventoryService {
             String aisle,
             String shelf) throws SQLException {
 
-        return lotDAO.findSupplierNamesByLocation(aisle, shelf);
+        return traceabilityDAO.findSupplierNamesByLocation(aisle, shelf);
     }
 
     /**
