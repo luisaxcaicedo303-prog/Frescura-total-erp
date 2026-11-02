@@ -1,5 +1,4 @@
 
-
 package com.frescuratotal.erp.common;
 
 /**
@@ -22,6 +21,7 @@ public class User {
     private String name;
     private String email;
     private String roleName;
+    private boolean active;
 
     public User() {
     }
@@ -46,8 +46,11 @@ public class User {
         return hasRole(ROLE_LOGISTICS);
     }
 
+    // Comprueba si el usuario tiene el rol indicado.
     private boolean hasRole(String role) {
-        return role.equalsIgnoreCase(roleName == null ? "" : roleName.trim());
+        return role.equalsIgnoreCase(
+                roleName == null ? "" : roleName.trim()
+        );
     }
 
     public int getId() {
@@ -82,9 +85,21 @@ public class User {
         this.roleName = roleName;
     }
 
+    public boolean isActive() {
+        return active;
+    }
+
+    public void setActive(boolean active) {
+        this.active = active;
+    }
+
     @Override
     public String toString() {
-        return "User{id=" + id + ", name=" + name
-                + ", role=" + roleName + "}";
+        return "User{id=" + id
+                + ", name=" + name
+                + ", email=" + email
+                + ", role=" + roleName
+                + ", active=" + active
+                + "}";
     }
 }

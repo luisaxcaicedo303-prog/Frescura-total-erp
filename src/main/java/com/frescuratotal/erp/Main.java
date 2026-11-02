@@ -3,11 +3,13 @@ package com.frescuratotal.erp;
 
 import com.frescuratotal.erp.common.User;
 import com.frescuratotal.erp.common.UserDAO;
+import com.frescuratotal.erp.controller.UserController;
 import com.frescuratotal.erp.inventory.controller.InventoryController;
 import com.frescuratotal.erp.inventory.model.Lot;
 import com.frescuratotal.erp.inventory.service.InventoryService;
 import com.frescuratotal.erp.inventory.service.LotExpirationService;
 import com.frescuratotal.erp.inventory.view.InventoryConsoleView;
+import com.frescuratotal.erp.view.UserConsoleView;
 
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
@@ -33,28 +35,35 @@ public class Main {
         UserDAO userDAO = new UserDAO();
 
         System.out.println();
-        System.out.println("*****************************************************");
-        System.out.println("   ERP PARA LA BODEGA DE ALIMENTOS - FRESCURA TOTAL");
-        System.out.println("*****************************************************");
+        boxTitle("FRESCURA TOTAL",
+                "SISTEMA DE GESTION ERP",
+                "",
+                "ERP PARA LA BODEGA DE ALIMENTOS");
 
         try {
             User authenticatedUser = login(scanner, userDAO);
 
             if (authenticatedUser == null) {
-                System.out.println("Hasta luego.");
+                System.out.println();
+                System.out.println("  Gracias por utilizar FRESCURA TOTAL.");
+                System.out.println("  Hasta luego.");
                 return;
             }
 
             System.out.println();
-            System.out.println("[OK] Inicio de sesion exitoso.");
-            System.out.println("Bienvenido/a: " + authenticatedUser.getName());
-            System.out.println("Rol: " + authenticatedUser.getRoleName());
+            boxTop();
+            boxEmpty();
+            boxCentered("INICIO DE SESION EXITOSO");
+            boxEmpty();
+            boxDivider();
+            boxField("Bienvenido/a", authenticatedUser.getName());
+            boxField("Rol", authenticatedUser.getRoleName());
+            boxBottom();
 
-            // Proceso diario de vencimientos: se ejecuta una vez al iniciar sesion.
+            // Proceso diario de vencimientos.
             runDailyExpirationProcess();
 
-            // Resumen de alertas de inventario (proximos a vencer y vencidos),
-            // solo para los roles que pueden entrar al modulo de inventario.
+            // Resumen de alertas de inventario.
             showExpirationAlerts(authenticatedUser);
 
             boolean running = true;
@@ -62,39 +71,49 @@ public class Main {
             while (running) {
                 try {
                     int option = readOption(scanner, authenticatedUser);
-                    running = handleOption(option, scanner, authenticatedUser);
+
+                    running = handleOption(
+                            option,
+                            scanner,
+                            authenticatedUser
+                    );
 
                 } catch (NoSuchElementException e) {
                     running = false;
 
                 } catch (SQLException e) {
-                    System.out.println("[ERROR] Error de base de datos: "
+                    System.out.println();
+                    System.out.println("  [ERROR] Error de base de datos: "
                             + e.getMessage());
                 }
             }
 
         } catch (NoSuchElementException e) {
             System.out.println();
-            System.out.println("Entrada cerrada. Hasta luego.");
+            System.out.println("  Entrada cerrada. Hasta luego.");
 
         } catch (SQLException e) {
-            System.out.println("[ERROR] No se pudo conectar o consultar la base de datos: "
-                    + e.getMessage());
+            System.out.println();
+            System.out.println("  [ERROR] No se pudo conectar o consultar "
+                    + "la base de datos: " + e.getMessage());
         }
 
-        System.out.println("Hasta luego.");
+        System.out.println();
+        boxTitle("SESION FINALIZADA",
+                "",
+                "Gracias por utilizar FRESCURA TOTAL");
     }
 
     // ------------------------------------------------------------
     // PROCESO DIARIO DE VENCIMIENTOS
     // ------------------------------------------------------------
 
-    // Revisa todos los lotes y actualiza su estado segun la fecha de vencimiento.
-    // Si falla, solo muestra el error: no impide usar el sistema.
+    // Revisa los lotes y actualiza su estado segun la fecha de vencimiento.
     private static void runDailyExpirationProcess() {
 
         try {
-            List<Lot> changed = new LotExpirationService().updateStatuses();
+            List<Lot> changed =
+                    new LotExpirationService().updateStatuses();
 
             if (changed.isEmpty()) {
                 System.out.println("[INFO] Proceso diario de vencimientos: "
@@ -102,17 +121,24 @@ public class Main {
                 return;
             }
 
-            System.out.println("[INFO] Proceso diario de vencimientos: "
-                    + changed.size() + " lote(s) cambiaron de estado:");
+            System.out.println();
+            boxTop();
+            boxEmpty();
+            boxCentered("ACTUALIZACION DE VENCIMIENTOS");
+            boxEmpty();
+            boxDivider();
+            boxLeft("Lotes que cambiaron de estado: " + changed.size());
 
             for (Lot lot : changed) {
-                System.out.println("       - " + lot.getLotNumber()
+                boxLeft("- " + lot.getLotNumber()
                         + " -> " + lot.getStatus());
             }
 
+            boxBottom();
+
         } catch (SQLException e) {
-            System.out.println("[ERROR] No se pudo ejecutar el proceso diario "
-                    + "de vencimientos: " + e.getMessage());
+            System.out.println("[ERROR] No se pudo ejecutar el proceso "
+                    + "diario de vencimientos: " + e.getMessage());
         }
     }
 
@@ -120,42 +146,49 @@ public class Main {
     // RESUMEN DE ALERTAS
     // ------------------------------------------------------------
 
-    // Muestra cuantos lotes con existencias estan proximos a vencer
-    // y cuantos ya vencidos esperan ser dados de baja.
+    // Muestra las alertas de lotes proximos a vencer y vencidos.
     private static void showExpirationAlerts(User user) {
 
-        if (!user.isAdmin() && !user.isOperator() && !user.isInspector()) {
+        if (!user.isAdmin() && !user.isOperator()
+                && !user.isInspector()) {
             return;
         }
 
         try {
             InventoryService inventoryService = new InventoryService();
 
-            int nearExpiry = inventoryService.findLotsNearExpiration().size();
-            int expired = inventoryService.findExpiredLotsWithStock().size();
+            int nearExpiry =
+                    inventoryService.findLotsNearExpiration().size();
+
+            int expired =
+                    inventoryService.findExpiredLotsWithStock().size();
 
             if (nearExpiry == 0 && expired == 0) {
                 return;
             }
 
             System.out.println();
-            System.out.println("------------- ALERTAS DE INVENTARIO -------------");
+            boxTop();
+            boxEmpty();
+            boxCentered("ALERTAS DE INVENTARIO");
+            boxEmpty();
+            boxDivider();
 
             if (nearExpiry > 0) {
-                System.out.println("[ALERTA] Lotes proximos a vencer (7 dias o menos): "
+                boxLeft("[!] Lotes proximos a vencer (7 dias o menos): "
                         + nearExpiry);
             }
 
             if (expired > 0) {
-                System.out.println("[ALERTA] Lotes vencidos pendientes de baja: "
+                boxLeft("[!] Lotes vencidos pendientes de baja: "
                         + expired);
             }
 
-            System.out.println("-------------------------------------------------");
+            boxBottom();
 
         } catch (SQLException e) {
-            System.out.println("[ERROR] No se pudo consultar el resumen de alertas: "
-                    + e.getMessage());
+            System.out.println("[ERROR] No se pudo consultar el resumen "
+                    + "de alertas: " + e.getMessage());
         }
     }
 
@@ -172,9 +205,18 @@ public class Main {
         while (true) {
 
             System.out.println();
-            System.out.println("==================== INICIAR SESION ====================");
+            boxTop();
+            boxEmpty();
+            boxCentered("INICIAR SESION");
+            boxEmpty();
+            boxDivider();
+            boxEmpty();
+            boxCentered("Ingrese sus credenciales para acceder al sistema.");
+            boxEmpty();
+            boxBottom();
+            System.out.println();
 
-            System.out.print("Correo electronico (0 para salir): ");
+            System.out.print("  Correo electronico (0 para salir): ");
 
             if (!scanner.hasNextLine()) {
                 throw new NoSuchElementException("Entrada cerrada.");
@@ -187,14 +229,14 @@ public class Main {
             }
 
             if (email.isEmpty()) {
-                System.out.println("[ERROR] El correo es obligatorio.");
+                System.out.println("  [ERROR] El correo es obligatorio.");
                 continue;
             }
 
             String password = readPassword(scanner);
 
             if (password.trim().isEmpty()) {
-                System.out.println("[ERROR] La contrasena es obligatoria.");
+                System.out.println("  [ERROR] La contrasena es obligatoria.");
                 continue;
             }
 
@@ -204,28 +246,27 @@ public class Main {
                 return user;
             }
 
-            System.out.println("[ERROR] Correo o contrasena incorrectos, "
+            System.out.println();
+            System.out.println("  [ERROR] Correo o contrasena incorrectos, "
                     + "o usuario inactivo.");
 
             failedAttempts++;
 
             if (failedAttempts >= maxAttempts) {
-                System.out.println("[ERROR] Demasiados intentos fallidos. "
+                System.out.println("  [ERROR] Demasiados intentos fallidos. "
                         + "Intente nuevamente mas tarde.");
                 return null;
             }
         }
     }
 
-    // Lee la contrasena sin mostrarla cuando hay una consola real
-    // (por ejemplo, al ejecutar el .jar desde la terminal).
-    // En el IDE no existe consola: se usa el Scanner y el texto es visible.
+    // Lee la contrasena sin mostrarla cuando existe una consola real.
     private static String readPassword(Scanner scanner) {
 
         java.io.Console console = System.console();
 
         if (console != null) {
-            char[] chars = console.readPassword("Contrasena: ");
+            char[] chars = console.readPassword("  Contrasena: ");
 
             if (chars == null) {
                 throw new NoSuchElementException("Entrada cerrada.");
@@ -233,10 +274,11 @@ public class Main {
 
             String password = new String(chars);
             java.util.Arrays.fill(chars, ' ');
+
             return password;
         }
 
-        System.out.print("Contrasena: ");
+        System.out.print("  Contrasena: ");
 
         if (!scanner.hasNextLine()) {
             throw new NoSuchElementException("Entrada cerrada.");
@@ -252,31 +294,43 @@ public class Main {
     private static int readOption(Scanner scanner, User user) {
 
         System.out.println();
-        System.out.println("================== MENU PRINCIPAL ==================");
-        System.out.println("Usuario: " + user.getName());
-        System.out.println("Rol: " + user.getRoleName());
-        System.out.println("-----------------------------------------------------");
+        boxTop();
+        boxEmpty();
+        boxCentered("FRESCURA TOTAL");
+        boxCentered("MENU PRINCIPAL");
+        boxEmpty();
+        boxDivider();
+        boxCentered("INFORMACION DE SESION");
+        boxDivider();
+        boxField("Usuario", user.getName());
+        boxField("Rol", user.getRoleName());
+        boxDivider();
+        boxCentered("MODULOS DISPONIBLES");
+        boxDivider();
 
         if (user.isAdmin()) {
-            System.out.println(" 1. Inventarios y Calidad");
-            System.out.println(" 2. Proveedores y Compras");
-            System.out.println(" 3. Ventas y Facturacion");
-            System.out.println(" 4. Logistica y Entregas");
+            boxLeft("[1]  Inventarios y Calidad");
+            boxLeft("[2]  Proveedores y Compras");
+            boxLeft("[3]  Ventas y Facturacion");
+            boxLeft("[4]  Logistica y Entregas");
+            boxLeft("[5]  Administracion de Usuarios");
 
         } else if (user.isInspector() || user.isOperator()) {
-            System.out.println(" 1. Inventarios y Calidad");
+            boxLeft("[1]  Inventarios y Calidad");
 
         } else if (user.isSeller()) {
-            System.out.println(" 3. Ventas y Facturacion");
+            boxLeft("[3]  Ventas y Facturacion");
 
         } else if (user.isLogistics()) {
-            System.out.println(" 4. Logistica y Entregas");
+            boxLeft("[4]  Logistica y Entregas");
         }
 
-        System.out.println(" 0. Cerrar sesion");
+        boxDivider();
+        boxLeft("[0]  Cerrar sesion");
+        boxBottom();
 
         while (true) {
-            System.out.print("Elija un modulo: ");
+            System.out.print("  Seleccione una opcion: ");
 
             if (!scanner.hasNextLine()) {
                 throw new NoSuchElementException("Entrada cerrada.");
@@ -286,13 +340,13 @@ public class Main {
                 return Integer.parseInt(scanner.nextLine().trim());
 
             } catch (NumberFormatException e) {
-                System.out.println("[ERROR] Escriba un numero entero valido.");
+                System.out.println("  [ERROR] Escriba un numero entero valido.");
             }
         }
     }
 
     // ------------------------------------------------------------
-    // CONTROL DE ACCESO A MODULOS
+    // CONTROL DE ACCESO Y EJECUCION DE MODULOS
     // ------------------------------------------------------------
 
     private static boolean handleOption(
@@ -301,7 +355,8 @@ public class Main {
             User user) throws SQLException {
 
         if (!canAccessModule(option, user)) {
-            System.out.println("[ERROR] Su rol no tiene permiso para acceder a ese modulo.");
+            System.out.println("[ERROR] Su rol no tiene permiso "
+                    + "para acceder a ese modulo.");
             return true;
         }
 
@@ -329,6 +384,10 @@ public class Main {
                 showNotAvailable("Logistica y Entregas");
                 break;
 
+            case 5:
+                runUserAdministration(scanner);
+                break;
+
             case 0:
                 return false;
 
@@ -339,6 +398,7 @@ public class Main {
         return true;
     }
 
+    // Comprueba los permisos de acceso segun el rol del usuario.
     private static boolean canAccessModule(int option, User user) {
 
         if (user == null) {
@@ -350,7 +410,7 @@ public class Main {
         }
 
         if (user.isAdmin()) {
-            return option >= 1 && option <= 4;
+            return option >= 1 && option <= 5;
         }
 
         if (user.isInspector() || user.isOperator()) {
@@ -369,11 +429,279 @@ public class Main {
     }
 
     // ------------------------------------------------------------
+    // ADMINISTRACION DE USUARIOS
+    // ------------------------------------------------------------
+
+    // Coordina la vista y el controlador de administracion de usuarios.
+    private static void runUserAdministration(Scanner scanner)
+            throws SQLException {
+
+        UserController userController = new UserController();
+        UserConsoleView userView = new UserConsoleView(scanner);
+
+        boolean running = true;
+
+        while (running) {
+
+            userView.showMenu();
+
+            int option = userView.readOption();
+
+            try {
+                switch (option) {
+
+                    case 1:
+                        registerUser(userController, userView);
+                        break;
+
+                    case 2:
+                        userView.showUsers(
+                                userController.getAllUsers()
+                        );
+                        break;
+
+                    case 3:
+                        String email = userView.readSearchEmail();
+
+                        userView.showUser(
+                                userController.getUserByEmail(email)
+                        );
+                        break;
+
+                    case 4:
+                        changeUserRole(userController, userView);
+                        break;
+
+                    case 5:
+                        changeUserStatus(
+                                userController,
+                                userView,
+                                true
+                        );
+                        break;
+
+                    case 6:
+                        changeUserStatus(
+                                userController,
+                                userView,
+                                false
+                        );
+                        break;
+
+                    case 0:
+                        running = false;
+                        break;
+
+                    default:
+                        userView.showError("Opcion no valida.");
+                }
+
+            } catch (IllegalArgumentException | IllegalStateException e) {
+                userView.showError(e.getMessage());
+
+            } catch (SQLException e) {
+                userView.showError(
+                        "Error al consultar la base de datos: "
+                        + e.getMessage()
+                );
+            }
+        }
+    }
+
+    // Registra un empleado nuevo.
+    private static void registerUser(
+            UserController controller,
+            UserConsoleView view) throws SQLException {
+
+        System.out.println();
+        System.out.println("------------- REGISTRAR EMPLEADO -------------");
+
+        String name = view.readName();
+        String email = view.readEmail();
+        String password = view.readPassword();
+
+        int roleId = view.readRoleId(controller.getAllRoles());
+
+        if (roleId <= 0) {
+            view.showError("Debe seleccionar un rol valido.");
+            return;
+        }
+
+        if (!view.confirm("Confirma el registro del empleado?")) {
+            view.showMessage("Registro cancelado.");
+            return;
+        }
+
+        int userId = controller.registerUser(
+                name,
+                email,
+                password,
+                roleId
+        );
+
+        view.showSuccess(
+                "Empleado registrado correctamente. ID: " + userId
+        );
+    }
+
+    // Cambia el rol de un usuario.
+    private static void changeUserRole(
+            UserController controller,
+            UserConsoleView view) throws SQLException {
+
+        System.out.println();
+        System.out.println("------------- CAMBIAR ROL -------------");
+
+        int userId = view.readUserId();
+
+        int roleId = view.readRoleId(controller.getAllRoles());
+
+        if (roleId <= 0) {
+            view.showError("Debe seleccionar un rol valido.");
+            return;
+        }
+
+        if (!view.confirm("Confirma el cambio de rol?")) {
+            view.showMessage("Operacion cancelada.");
+            return;
+        }
+
+        controller.changeUserRole(userId, roleId);
+
+        view.showSuccess("Rol actualizado correctamente.");
+    }
+
+    // Activa o desactiva la cuenta de un usuario.
+    private static void changeUserStatus(
+            UserController controller,
+            UserConsoleView view,
+            boolean active) throws SQLException {
+
+        System.out.println();
+
+        if (active) {
+            System.out.println("------------- ACTIVAR CUENTA -------------");
+        } else {
+            System.out.println("------------- DESACTIVAR CUENTA -------------");
+        }
+
+        int userId = view.readUserId();
+
+        String confirmationMessage = active
+                ? "Confirma la activacion de la cuenta?"
+                : "Confirma la desactivacion de la cuenta?";
+
+        if (!view.confirm(confirmationMessage)) {
+            view.showMessage("Operacion cancelada.");
+            return;
+        }
+
+        controller.changeUserStatus(userId, active);
+
+        view.showSuccess(
+                active
+                        ? "Cuenta activada correctamente."
+                        : "Cuenta desactivada correctamente."
+        );
+    }
+
+    // ------------------------------------------------------------
     // MENSAJES
     // ------------------------------------------------------------
 
     private static void showNotAvailable(String moduleName) {
         System.out.println("[INFO] El modulo de " + moduleName
                 + " todavia no esta disponible en esta version.");
+    }
+
+    // ------------------------------------------------------------
+    // CUADROS DE TEXTO PARA LA CONSOLA
+    // ------------------------------------------------------------
+
+    // Ancho interior del cuadro.
+    private static final int BOX_WIDTH = 62;
+
+    // Caracteres ASCII para mantener una alineacion uniforme
+    // en la ventana Output de NetBeans.
+    private static final char BOX_TOP_LEFT = '+';
+    private static final char BOX_TOP_RIGHT = '+';
+    private static final char BOX_BOTTOM_LEFT = '+';
+    private static final char BOX_BOTTOM_RIGHT = '+';
+    private static final char BOX_TEE_LEFT = '+';
+    private static final char BOX_TEE_RIGHT = '+';
+    private static final char BOX_HORIZONTAL = '=';
+    private static final char BOX_VERTICAL = '|';
+
+    // Linea superior del cuadro.
+    private static void boxTop() {
+        System.out.println(BOX_TOP_LEFT + boxLine() + BOX_TOP_RIGHT);
+    }
+
+    // Linea que separa secciones dentro del cuadro.
+    private static void boxDivider() {
+        System.out.println(BOX_TEE_LEFT + boxLine() + BOX_TEE_RIGHT);
+    }
+
+    // Linea inferior del cuadro.
+    private static void boxBottom() {
+        System.out.println(BOX_BOTTOM_LEFT + boxLine() + BOX_BOTTOM_RIGHT);
+    }
+
+    // Renglon vacio.
+    private static void boxEmpty() {
+        boxRow("");
+    }
+
+    // Texto centrado.
+    private static void boxCentered(String text) {
+        String value = boxFit(text, BOX_WIDTH);
+        int spaces = (BOX_WIDTH - value.length()) / 2;
+        boxRow(" ".repeat(spaces) + value);
+    }
+
+    // Texto pegado a la izquierda con una pequena sangria.
+    private static void boxLeft(String text) {
+        boxRow("  " + boxFit(text, BOX_WIDTH - 2));
+    }
+
+    // Renglon "Etiqueta: valor" con los valores alineados en una columna.
+    private static void boxField(String label, String value) {
+        boxLeft(String.format("%-14s %s", label + ":", value));
+    }
+
+    // Cuadro completo de titulo.
+    private static void boxTitle(String... lines) {
+        boxTop();
+        boxEmpty();
+
+        for (String text : lines) {
+            boxCentered(text);
+        }
+
+        boxEmpty();
+        boxBottom();
+    }
+
+    // Ancho de la linea horizontal del cuadro.
+    private static String boxLine() {
+        return String.valueOf(BOX_HORIZONTAL).repeat(BOX_WIDTH);
+    }
+
+    // Escribe un renglon completo.
+    private static void boxRow(String content) {
+        System.out.println(BOX_VERTICAL
+                + String.format("%-" + BOX_WIDTH + "s", content)
+                + BOX_VERTICAL);
+    }
+
+    // Ajusta el texto si supera el espacio disponible.
+    private static String boxFit(String text, int max) {
+        String value = text == null ? "" : text;
+
+        if (value.length() > max) {
+            return value.substring(0, max - 3) + "...";
+        }
+
+        return value;
     }
 }
