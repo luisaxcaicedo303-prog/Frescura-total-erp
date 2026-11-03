@@ -1,12 +1,15 @@
 
+
 package com.frescuratotal.erp.common.controller;
 
 import com.frescuratotal.erp.common.view.MainMenuView;
 import com.frescuratotal.erp.inventory.controller.InventoryController;
 import com.frescuratotal.erp.inventory.model.Lot;
 import com.frescuratotal.erp.inventory.service.InventoryService;
+import com.frescuratotal.erp.inventory.service.DailyExpirationScheduler;
 import com.frescuratotal.erp.inventory.service.LotExpirationService;
 import com.frescuratotal.erp.inventory.view.InventoryConsoleView;
+import com.frescuratotal.erp.suppliers.controller.SupplierModuleController;
 import com.frescuratotal.erp.users.controller.AuthController;
 import com.frescuratotal.erp.users.controller.UserController;
 import com.frescuratotal.erp.users.model.User;
@@ -20,7 +23,9 @@ import java.util.Objects;
 import java.util.Scanner;
 
 /**
- * Controla el arranque del sistema: login, menu principal y modulos.
+ * PROCESO: Maneja el recorrido completo del programa: pide el inicio de
+ * sesion, revisa los vencimientos, muestra el menu principal y abre el
+ * modulo que la persona elija segun su rol.
  *
  * @author LUISA CAICEDO
  */
@@ -29,6 +34,8 @@ public class MainController {
     private final Scanner scanner;
     private final MainMenuView view;
     private final UserService userService;
+    private final DailyExpirationScheduler dailyScheduler =
+            new DailyExpirationScheduler();
 
     public MainController(Scanner scanner) {
         this.scanner = Objects.requireNonNull(
@@ -63,6 +70,7 @@ public class MainController {
 
             view.clearConsole();
             runDailyExpirationProcess();
+            dailyScheduler.start();
             showExpirationAlerts(user);
             view.pause();
 
@@ -97,6 +105,7 @@ public class MainController {
             view.pause();
         }
 
+        dailyScheduler.stop();
         view.clearConsole();
         view.showSessionEnd();
     }
@@ -152,11 +161,7 @@ public class MainController {
             case 1 -> new InventoryController(
                     new InventoryConsoleView(scanner), user).start();
 
-            case 2 -> {
-                view.clearConsole();
-                view.showNotAvailable("Proveedores y Compras");
-                view.pause();
-            }
+            case 2 -> new SupplierModuleController(scanner, user).start();
 
             case 3 -> {
                 view.clearConsole();
@@ -201,8 +206,12 @@ public class MainController {
             return option >= 1 && option <= 5;
         }
 
-        if (user.isInspector() || user.isOperator()) {
+        if (user.isInspector()) {
             return option == 1;
+        }
+
+        if (user.isOperator()) {
+            return option == 1 || option == 2;
         }
 
         if (user.isSeller()) {

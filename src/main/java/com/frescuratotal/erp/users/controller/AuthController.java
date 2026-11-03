@@ -7,7 +7,8 @@ import com.frescuratotal.erp.users.view.LoginView;
 import java.sql.SQLException;
 
 /**
- * Maneja el inicio de sesion.
+ * PROCESO: Maneja el inicio de sesion: pide correo y clave, permite varios
+ * intentos y devuelve el usuario que logro entrar.
  *
  * @author LUISA CAICEDO
  */
@@ -23,7 +24,7 @@ public class AuthController {
         this.userService = userService;
     }
 
-    // devuelve el usuario o null si sale o se pasa de intentos
+    // devuelve el usuario o vacio si sale o se pasa de intentos
     public User login() throws SQLException {
 
         int failedAttempts = 0;

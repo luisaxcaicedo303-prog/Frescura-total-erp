@@ -1,11 +1,6 @@
 
 package com.frescuratotal.erp.inventory.dao;
 
-/**
- *
- * @author LUISA CAICEDO
- */
-
 import com.frescuratotal.erp.common.DatabaseConnection;
 import com.frescuratotal.erp.inventory.model.Lot;
 import com.frescuratotal.erp.inventory.model.LotStatus;
@@ -26,6 +21,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+/**
+ * PROCESO: Guarda y consulta los lotes en la base de datos: crea el lote
+ * con su numero, lo busca de varias formas, le cambia el estado y le
+ * descuenta cantidades.
+ *
+ * @author LUISA CAICEDO
+ */
 public class LotDAO {
 
     private static final String SELECT_ALL =
@@ -223,7 +225,7 @@ public class LotDAO {
         return null;
     }
 
-    // BUSCAR Y BLOQUEAR LOTE DENTRO DE UNA TRANSACCION
+    // BUSCAR Y RESERVAR EL LOTE DENTRO DE UNA OPERACION COMPLETA
     public Lot findByIdForUpdate(Connection connection, int id)
             throws SQLException {
 
@@ -370,18 +372,8 @@ public class LotDAO {
     }
 
     // ACTUALIZAR ESTADO SOLO SI EL LOTE SIGUE SIENDO ELEGIBLE
-    /**
-     * Actualiza el estado de un lote únicamente si todavía
-     * se encuentra en AVAILABLE o NEAR_EXPIRY.
-     *
-     * Evita sobrescribir cambios realizados por el inspector
-     * o reactivar lotes vencidos o rechazados.
-     *
-     * @param lotId identificador del lote
-     * @param newStatus nuevo estado
-     * @return true si se actualizó el registro
-     * @throws SQLException si ocurre un error de base de datos
-     */
+    // Actualiza el estado de un lote unicamente si todavia se encuentra en AVAILABLE
+    // o NEAR_EXPIRY.
     public boolean updateStatusIfEligible(
             int lotId,
             LotStatus newStatus) throws SQLException {

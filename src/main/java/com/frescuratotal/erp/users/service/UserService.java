@@ -2,16 +2,6 @@
 
 package com.frescuratotal.erp.users.service;
 
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
-
-/**
- *
- * @author LUISA CAICEDO
- */
-
 import com.frescuratotal.erp.users.model.User;
 import com.frescuratotal.erp.users.dao.UserDAO;
 import java.sql.SQLException;
@@ -19,7 +9,10 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Contiene las reglas de negocio para la administracion de usuarios.
+ * PROCESO: Maneja las reglas de usuarios: revisa nombre, correo y clave
+ * segura, evita correos repetidos y no deja al sistema sin administrador.
+ *
+ * @author LUISA CAICEDO
  */
 public class UserService {
 
@@ -237,4 +230,3 @@ public class UserService {
         }
     }
 }
-

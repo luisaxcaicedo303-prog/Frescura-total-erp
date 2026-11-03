@@ -1,5 +1,6 @@
 package com.frescuratotal.erp.inventory.controller;
 
+import com.frescuratotal.erp.common.OperationCancelledException;
 import com.frescuratotal.erp.inventory.model.Lot;
 import com.frescuratotal.erp.inventory.model.LotSale;
 import com.frescuratotal.erp.inventory.model.LotStatus;
@@ -26,8 +27,9 @@ import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
- * Opciones de lotes: recepcion, consultas, trazabilidad
- * y el proceso diario de vencimientos.
+ * PROCESO: Maneja los procesos de lotes: recibir mercancia, consultar
+ * lotes, rastrear un lote (su proveedor y sus clientes) y ejecutar la
+ * revision de vencimientos.
  *
  * @author LUISA CAICEDO
  */
@@ -152,10 +154,8 @@ public class LotController {
                 + lotView.statusLabel(lot.getStatus()) + ".");
     }
 
-    /**
-     * Busca por nombre completo o parcial y permite recorrer resultados.
-     * Solo se muestran diez productos por pagina.
-     */
+    // Busca por nombre completo o parcial y permite recorrer resultados. Solo se
+    // muestran diez productos por pagina.
     private int askProductId() throws SQLException {
         loadProductNames();
 
@@ -328,7 +328,7 @@ public class LotController {
         input.showReturnOption();
 
         String identifier = input.readRequiredText(
-                "ID o numero de lote (ejemplo: 43 o LOT-2026-0043)");
+                "ID o numero de lote (ejemplo: 43 o LOT-2026-A1B2C3D4)");
         Lot lot = inventoryService.findLotByIdentifier(identifier);
         int lotId = lot.getId();
 

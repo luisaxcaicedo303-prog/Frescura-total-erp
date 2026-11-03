@@ -1,9 +1,5 @@
 
 package com.frescuratotal.erp.inventory.service;
-/**
- *
- * @author LUISA CAICEDO
- */
 import com.frescuratotal.erp.common.DatabaseConnection;
 import com.frescuratotal.erp.inventory.dao.LotDAO;
 import com.frescuratotal.erp.inventory.dao.WasteRecordDAO;
@@ -16,11 +12,19 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Objects;
+import java.util.logging.Logger;
+import com.frescuratotal.erp.common.AppLogger;
 
 /**
- * Gestiona el registro manual de mermas de inventario.
+ * PROCESO: Maneja las reglas de las mermas: registrar productos perdidos y
+ * dar de baja lotes vencidos, descontando la cantidad del inventario.
+ *
+ * @author LUISA CAICEDO
  */
 public class WasteRecordService {
+
+    private static final Logger LOG =
+            AppLogger.get(WasteRecordService.class);
 
     private final LotDAO lotDAO;
     private final WasteRecordDAO wasteRecordDAO;
@@ -37,16 +41,12 @@ public class WasteRecordService {
         this.wasteRecordDAO = Objects.requireNonNull(wasteRecordDAO);
     }
 
-    /**
-     * Consulta todas las mermas, de la mas reciente a la mas antigua.
-     */
+    // Consulta todas las mermas, de la mas reciente a la mas antigua.
     public List<WasteRecord> findAllWasteRecords() throws SQLException {
         return wasteRecordDAO.findAll();
     }
 
-    /**
-     * Consulta las mermas de un lote.
-     */
+    // Consulta las mermas de un lote.
     public List<WasteRecord> findWasteRecordsByLot(int lotId)
             throws SQLException {
 
@@ -58,10 +58,8 @@ public class WasteRecordService {
         return wasteRecordDAO.findByLotId(lotId);
     }
 
-    /**
-     * Da de baja todo el lote vencido. Lee y bloquea el lote dentro de la
-     * transaccion, por eso siempre usa la cantidad actual y no una leida antes.
-     */
+    // Da de baja todo el lote vencido. Reserva el lote mientras trabaja,
+    // asi siempre usa la cantidad actual y no una leida antes.
     public WasteRecord writeOffExpiredLot(int lotId, String registeredBy)
             throws SQLException {
 
@@ -108,6 +106,8 @@ public class WasteRecordService {
                         quantity, "Producto vencido", registeredBy.trim());
 
                 connection.commit();
+                LOG.info("Merma registrada en lote " + lotId + ": "
+                        + quantity + " (" + registeredBy.trim() + ")");
 
                 return record;
 
@@ -118,10 +118,8 @@ public class WasteRecordService {
         }
     }
 
-    /**
-     * Registra una merma y descuenta las existencias
-     * dentro de una única transacción.
-     */
+    // Registra una merma y descuenta las existencias dentro de una unica
+    // operacion completa.
     public WasteRecord registerWaste(
             int lotId,
             BigDecimal quantity,
@@ -154,7 +152,7 @@ public class WasteRecordService {
             connection.setAutoCommit(false);
 
             try {
-                // Bloquear el lote durante la operación.
+                // Bloquear el lote durante la operacion.
                 Lot lot = lotDAO.findByIdForUpdate(connection, lotId);
 
                 if (lot == null) {
@@ -182,6 +180,8 @@ public class WasteRecordService {
                         quantity, reason.trim(), registeredBy.trim());
 
                 connection.commit();
+                LOG.info("Merma registrada en lote " + lotId + ": "
+                        + quantity + " (" + registeredBy.trim() + ")");
 
                 return record;
 
@@ -192,11 +192,8 @@ public class WasteRecordService {
         }
     }
 
-    /**
-     * Inserta el registro de merma y descuenta las existencias.
-     * Debe llamarse dentro de una transaccion abierta y con el lote ya bloqueado.
-     * Permite lotes vencidos; las validaciones de estado las hace quien lo llama.
-     */
+    // Inserta el registro de merma y descuenta las existencias. Debe llamarse dentro
+    // de una operacion completa ya iniciada y con el lote ya reservado.
     private WasteRecord recordWaste(
             Connection connection,
             int lotId,

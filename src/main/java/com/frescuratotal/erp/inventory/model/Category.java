@@ -3,6 +3,7 @@
 package com.frescuratotal.erp.inventory.model;
 
 /**
+ * PROCESO: Representa una categoria de producto.
  *
  * @author LUISA CAICEDO
  */
@@ -16,7 +17,7 @@ public class Category {
     public Category() {
     }
 
-    // constructor con todos los datos de la categoria
+    // Crea la categoria con todos sus datos
     public Category(int id, String name, String description) {
         this.id = id;
         this.name = name;

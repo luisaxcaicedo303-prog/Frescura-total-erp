@@ -1,14 +1,4 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package com.frescuratotal.erp.inventory.test;
-
-/**
- *
- * @author LUISA CAICEDO
- */
-
 
 import com.frescuratotal.erp.common.DatabaseConnection;
 import java.sql.Connection;
@@ -17,12 +7,10 @@ import java.sql.ResultSet;
 import java.sql.Statement;
 
 /**
- * Dice si la base de datos esta lista para las pruebas de integracion.
+ * PROCESO: Revisa si la base de datos esta lista. Si no lo esta, las
+ * pruebas que la necesitan se saltan en vez de fallar.
  *
- * Las pruebas de los DAO leen la base real (MySQL con docs/database.sql cargado).
- * En un computador sin MySQL, sin db.properties o sin los datos cargados,
- * esas pruebas se OMITEN (aparecen como "Skipped") en lugar de fallar,
- * asi "Clean and Build" no se cae.
+ * @author LUISA CAICEDO
  */
 final class DatabaseAvailability {
 

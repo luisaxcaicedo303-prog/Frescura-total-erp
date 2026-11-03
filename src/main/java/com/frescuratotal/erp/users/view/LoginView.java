@@ -7,7 +7,8 @@ import java.util.NoSuchElementException;
 import java.util.Scanner;
 
 /**
- * Pantalla de inicio de sesion.
+ * PROCESO: Muestra la pantalla de inicio de sesion y lee el correo y la
+ * clave.
  *
  * @author LUISA CAICEDO
  */

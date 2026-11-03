@@ -1,7 +1,3 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package com.frescuratotal.erp.inventory.test;
 
 import com.frescuratotal.erp.inventory.dao.CategoryDAO;
@@ -16,6 +12,11 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
+/**
+ * PROCESO: Prueba la lectura de categorias contra la base de datos real.
+ *
+ * @author LUISA CAICEDO
+ */
 public class CategoryDAOTest {
 
     private CategoryDAO categoryDAO;

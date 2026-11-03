@@ -6,8 +6,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.Scanner;
 
 /**
- * 
- * Punto de entrada de la aplicacion.
+ * PROCESO: Es la puerta de entrada del programa. Prepara la consola para
+ * que se vean bien las letras y le entrega el control al menu principal.
  *
  * @author LUISA CAICEDO
  */

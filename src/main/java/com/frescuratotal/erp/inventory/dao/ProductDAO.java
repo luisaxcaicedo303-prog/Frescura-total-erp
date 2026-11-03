@@ -1,10 +1,6 @@
 
 package com.frescuratotal.erp.inventory.dao;
 
-/**
- *
- * @author LUISA CAICEDO
- */
 import com.frescuratotal.erp.common.DatabaseConnection;
 import com.frescuratotal.erp.inventory.model.Product;
 
@@ -18,6 +14,12 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * PROCESO: Guarda y consulta los productos, su categoria y los proveedores
+ * que los pueden suministrar.
+ *
+ * @author LUISA CAICEDO
+ */
 public class ProductDAO {
 
     private static final String SELECT_ALL =
@@ -135,9 +137,7 @@ public class ProductDAO {
         return products;
     }
 
-    /**
-     * Consulta el nombre de la categoría de un producto.
-     */
+    // Consulta el nombre de la categoria de un producto.
     public String findCategoryNameByProduct(int productId)
             throws SQLException {
 
@@ -162,10 +162,7 @@ public class ProductDAO {
         return null;
     }
 
-    /**
-     * Comprueba que un proveedor esté activo y asociado
-     * al producto indicado.
-     */
+    // Comprueba que un proveedor este activo y asociado al producto indicado.
     public boolean existsActiveSupplierProduct(
             int supplierId,
             int productId) throws SQLException {
@@ -195,10 +192,8 @@ public class ProductDAO {
         }
     }
 
-    /**
-     * Proveedores ACTIVOS que suministran un producto (id -> nombre),
-     * ordenados por nombre. Usa la tabla productos_proveedor.
-     */
+    // Proveedores ACTIVOS que suministran un producto (id -> nombre), ordenados por
+    // nombre. Usa la tabla productos_proveedor.
     public Map<Integer, String> findActiveSuppliersByProduct(int productId)
             throws SQLException {
 

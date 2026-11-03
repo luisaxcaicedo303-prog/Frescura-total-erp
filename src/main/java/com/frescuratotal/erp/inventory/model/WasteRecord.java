@@ -1,23 +1,20 @@
 
 package com.frescuratotal.erp.inventory.model;
 
-/**
- *
- * @author LUISA CAICEDO
- */
-
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
- * Registro de una merma (producto que se pierde)
- * Guarda de que lote salio, cuanto se perdio y por que
+ * PROCESO: Representa una merma: que lote, cuanta cantidad se perdio, por
+ * que y quien la registro.
+ *
+ * @author LUISA CAICEDO
  */
 public class WasteRecord {
 
     private int id;
     private int lotId;
-    private Integer inspectionId;       // null si la merma no viene de una inspeccion
+    private Integer inspectionId;       // vacio si la merma no viene de una inspeccion
     private BigDecimal quantityLost;    // cantidad que se perdio
     private String reason;              // vencido o danado u otra razon
     private LocalDateTime registeredAt;

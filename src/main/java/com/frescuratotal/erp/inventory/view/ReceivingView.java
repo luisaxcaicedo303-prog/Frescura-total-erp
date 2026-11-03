@@ -8,8 +8,8 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Pantallas de la recepcion de mercancia: busqueda de productos,
- * proveedores y ubicacion en bodega (seccion, pasillo y estante).
+ * PROCESO: Muestra las pantallas del proceso de recibir mercancia:
+ * secciones, pasillos, estantes, productos y proveedores.
  *
  * @author LUISA CAICEDO
  */
@@ -95,9 +95,7 @@ public class ReceivingView {
         console.printPanel("PRODUCTOS", rows);
     }
 
-    /**
-     * Muestra los productos encontrados en una pagina de resultados.
-     */
+    // Muestra los productos encontrados en una pagina de resultados.
     public void showProductSearchResults(
             Map<Integer, String> products,
             int page,

@@ -3,14 +3,10 @@
 package com.frescuratotal.erp.inventory.model;
 
 /**
+ * PROCESO: Lista los dos resultados posibles de una inspeccion: Aprobado o
+ * Rechazado.
  *
  * @author LUISA CAICEDO
- */
-
-
-/**
- * Resultado de una inspeccion de calidad
- * Evita escribir "Aprobado" y "Rechazado" como texto suelto por todo el codigo
  */
 public enum InspectionResult {
     APPROVED("Aprobado"),    // el lote vuelve a la venta

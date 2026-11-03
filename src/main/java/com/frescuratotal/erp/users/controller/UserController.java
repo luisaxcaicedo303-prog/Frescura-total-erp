@@ -6,7 +6,8 @@ import com.frescuratotal.erp.users.view.UserConsoleView;
 import java.sql.SQLException;
 
 /**
- * Controla el menu de administracion de usuarios.
+ * PROCESO: Maneja el menu de usuarios: buscar, registrar, cambiar el rol y
+ * activar o desactivar usuarios.
  *
  * @author LUISA CAICEDO
  */

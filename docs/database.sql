@@ -1,4 +1,9 @@
 -- =====================================================================================
+-- IMPORTANTE ANTES DE EJECUTAR:
+-- Este script elimina y vuelve a crear la base de datos erp_frescura_total.
+-- Haga una copia de seguridad si ya tiene información que desea conservar.
+-- Ejecútelo únicamente para una instalación nueva o cuando pueda borrar los datos.
+
 -- ERP FRESCURA TOTAL - database.sql
 -- Archivo unificado: PARTE 1 = DDL (estructura)  |  PARTE 2 = DML (datos de prueba)
 --

@@ -1,7 +1,8 @@
 package com.frescuratotal.erp.common.view;
 
 /**
- * Dibuja cuadros de texto en la consola.
+ * PROCESO: Dibuja cuadros y lineas en la consola para que los menus y las
+ * tablas se vean ordenados.
  *
  * @author LUISA CAICEDO
  */
@@ -15,7 +16,7 @@ public final class ConsoleBox {
     private static final char HORIZONTAL = '=';
     private static final char VERTICAL = '|';
 
-    // esta clase no se instancia
+    // esta clase no se crea con new, solo se usa directo
     private ConsoleBox() {
     }
 

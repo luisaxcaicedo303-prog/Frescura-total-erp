@@ -2,10 +2,6 @@
 
 package com.frescuratotal.erp.inventory.dao;
 
-/**
- *
- * @author LUISA CAICEDO
- */
 import com.frescuratotal.erp.common.DatabaseConnection;
 import com.frescuratotal.erp.inventory.model.Category;
 
@@ -16,6 +12,12 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * PROCESO: Lee de la base de datos las categorias de producto (frutas,
+ * lacteos, etc.).
+ *
+ * @author LUISA CAICEDO
+ */
 public class CategoryDAO {
 
     // consulta base para no repetirla

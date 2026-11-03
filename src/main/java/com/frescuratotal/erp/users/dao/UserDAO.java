@@ -2,11 +2,6 @@
 
 package com.frescuratotal.erp.users.dao;
 
-/**
- *
- * @author LUISA CAICEDO
- */
-
 import com.frescuratotal.erp.common.DatabaseConnection;
 import com.frescuratotal.erp.users.model.User;
 import java.sql.Connection;
@@ -21,8 +16,10 @@ import java.util.Map;
 import org.mindrot.jbcrypt.BCrypt;
 
 /**
- * Gestiona las consultas, autenticacion y administracion de usuarios.
- * Los usuarios inactivos no pueden iniciar sesion.
+ * PROCESO: Guarda y consulta los usuarios y los roles en la base de datos
+ * y comprueba la clave al iniciar sesion.
+ *
+ * @author LUISA CAICEDO
  */
 public class UserDAO {
 

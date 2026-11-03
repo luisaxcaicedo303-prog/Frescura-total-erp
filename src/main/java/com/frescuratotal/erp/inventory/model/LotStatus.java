@@ -2,9 +2,9 @@
 
 package com.frescuratotal.erp.inventory.model;
 
-
 /**
- * Estados que puede tener un lote
+ * PROCESO: Lista los estados que puede tener un lote: Disponible, Proximo
+ * a vencer, Vencido, En cuarentena y Rechazado.
  *
  * @author LUISA CAICEDO
  */

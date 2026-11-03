@@ -10,8 +10,8 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Pantallas de lotes: listados, detalle, menu de consultas
- * y la lista de ventas de un lote.
+ * PROCESO: Muestra en pantalla la informacion de los lotes y los
+ * resultados de trazabilidad.
  *
  * @author LUISA CAICEDO
  */

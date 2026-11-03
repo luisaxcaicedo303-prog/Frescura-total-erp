@@ -8,7 +8,8 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Pantalla del historial de mermas.
+ * PROCESO: Muestra en pantalla las mermas registradas y los lotes vencidos
+ * pendientes de baja.
  *
  * @author LUISA CAICEDO
  */

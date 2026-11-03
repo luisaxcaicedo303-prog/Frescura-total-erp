@@ -2,12 +2,10 @@
 package com.frescuratotal.erp.users.model;
 
 /**
+ * PROCESO: Representa a una persona que usa el sistema, con su rol
+ * (administrador, operario, inspector, vendedor o logistica).
  *
  * @author LUISA CAICEDO
- */
-
-/**
- * Representa un usuario del sistema y su rol.
  */
 public class User {
 

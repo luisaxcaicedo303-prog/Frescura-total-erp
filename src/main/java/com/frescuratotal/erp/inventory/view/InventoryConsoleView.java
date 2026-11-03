@@ -10,15 +10,8 @@ import java.util.Scanner;
 import java.util.function.Predicate;
 
 /**
- * Nucleo de la vista de consola del modulo de inventario.
- * Dibuja los paneles, muestra mensajes, lee lo que escribe el usuario
- * y muestra el menu principal. No toma decisiones de negocio.
- *
- * Los listados de cada tema viven en LotView, ReceivingView y WasteView,
- * que usan este nucleo para imprimir.
- *
- * Los textos y los bordes usan solo caracteres ASCII (sin tildes ni caracteres de dibujo)
- * para que la alineacion se mantenga igual en cualquier fuente, zoom o consola.
+ * PROCESO: Muestra las pantallas del modulo de Inventarios y Calidad:
+ * menus, tablas y mensajes.
  *
  * @author LUISA CAICEDO
  */
@@ -46,10 +39,8 @@ public class InventoryConsoleView {
 
     // ------------------------------------------------------------ limpieza de consola
 
-    /**
-     * Limpia la pantalla antes de mostrar una nueva pantalla.
-     * En NetBeans desplaza el contenido anterior.
-     */
+    // Limpia la pantalla antes de mostrar una nueva pantalla. En NetBeans desplaza
+    // el contenido anterior.
     public void clearConsole() {
 
         if (System.console() != null) {
@@ -63,9 +54,7 @@ public class InventoryConsoleView {
         }
     }
 
-    /**
-     * Espera que el usuario presione ENTER.
-     */
+    // Espera que el usuario presione ENTER.
     public void pause() {
         System.out.println();
         System.out.print("  Presione ENTER para continuar...");
@@ -124,10 +113,8 @@ public class InventoryConsoleView {
 
     // ------------------------------------------------------------ formato dinamico de paneles
 
-    /**
-     * Calcula el ancho del panel segun el contenido.
-     * Respeta un ancho minimo y uno maximo.
-     */
+    // Calcula el ancho del panel segun el contenido. Respeta un ancho minimo y uno
+    // maximo.
     private int calculatePanelWidth(String title, List<String> rows) {
 
         int contentWidth = title == null ? 0 : title.length();
@@ -146,10 +133,8 @@ public class InventoryConsoleView {
         );
     }
 
-    /**
-     * Inicia un unico panel para toda la operacion.
-     * Los mensajes y listados se acumulan hasta cerrar la operacion.
-     */
+    // Inicia un unico panel para toda la operacion. Los mensajes y listados se
+    // acumulan hasta cerrar la operacion.
     public void beginPanel(String title) {
         if (operationPanelOpen) {
             return;
@@ -168,9 +153,7 @@ public class InventoryConsoleView {
         printCentered(operationPanelTitle, innerWidth);
     }
 
-    /**
-     * Cierra el unico panel que contiene toda la operacion.
-     */
+    // Cierra el unico panel que contiene toda la operacion.
     public void endPanel() {
         if (!operationPanelOpen) {
             return;
@@ -182,11 +165,8 @@ public class InventoryConsoleView {
         operationPanelWidth = 0;
     }
 
-    /**
-     * Dentro de una operacion imprime el contenido en el panel abierto.
-     * Fuera de una operacion conserva los paneles independientes de los menus.
-     * Lo usan tambien LotView, ReceivingView y WasteView.
-     */
+    // Dentro de una operacion imprime el contenido en el panel abierto. Fuera de una
+    // operacion conserva los paneles independientes de los menus.
     void printPanel(String title, List<String> rows) {
         if (operationPanelOpen) {
             if (title != null
@@ -257,9 +237,7 @@ public class InventoryConsoleView {
         System.out.println("|" + " ".repeat(width) + "|");
     }
 
-    /**
-     * Ajusta automaticamente los textos largos al ancho del panel.
-     */
+    // Ajusta automaticamente los textos largos al ancho del panel.
     private void printWrappedPanelRow(String text, int width) {
 
         int availableWidth = width - PANEL_PADDING * 2;

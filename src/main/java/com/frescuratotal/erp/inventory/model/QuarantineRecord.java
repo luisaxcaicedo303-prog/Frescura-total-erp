@@ -2,16 +2,12 @@
 
 package com.frescuratotal.erp.inventory.model;
 
-/**
- *
- * @author LUISA CAICEDO
- */
-
 import java.time.LocalDateTime;
 
 /**
- * Registro de cuando un lote entra a cuarentena
- * Guarda el motivo y si el inspector ya lo resolvio
+ * PROCESO: Representa el registro de un lote que fue enviado a cuarentena.
+ *
+ * @author LUISA CAICEDO
  */
 public class QuarantineRecord {
 

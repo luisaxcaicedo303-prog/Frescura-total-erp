@@ -1,8 +1,4 @@
 
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package com.frescuratotal.erp.inventory.test;
 
 import com.frescuratotal.erp.inventory.dao.ProductDAO;
@@ -15,10 +11,9 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
- * Pruebas de consultas del DAO de productos.
- * Estas pruebas no insertan ni modifican registros en la base de datos.
+ * PROCESO: Prueba contra la base de datos real la consulta de productos.
  *
- * @author SARA SOFIA
+ * @author LUISA CAICEDO
  */
 public class ProductDAOTest {
 

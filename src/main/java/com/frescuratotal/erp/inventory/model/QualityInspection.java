@@ -2,16 +2,13 @@
 
 package com.frescuratotal.erp.inventory.model;
 
-/**
- *
- * @author LUISA CAICEDO
- */
-
 import java.time.LocalDateTime;
 
 /**
- * Registro de una inspeccion de calidad de un lote
- * Guarda el resultado de la revision realizada por el inspector
+ * PROCESO: Representa el resultado de una inspeccion de calidad hecha a un
+ * lote.
+ *
+ * @author LUISA CAICEDO
  */
 public class QualityInspection {
 
@@ -22,7 +19,7 @@ public class QualityInspection {
     private String inspectorName;
     private String rejectionReason;      // motivo si el lote fue rechazado
     private String notes;
-    private Integer userId;              // puede ser null si no hay usuario asociado
+    private Integer userId;              // puede ser vacio si no hay usuario asociado
 
     // registro vacio para llenarlo despues
     public QualityInspection() {

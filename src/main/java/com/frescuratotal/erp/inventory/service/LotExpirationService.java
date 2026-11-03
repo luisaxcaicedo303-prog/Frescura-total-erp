@@ -2,10 +2,6 @@
 
 package com.frescuratotal.erp.inventory.service;
 
-/**
- *
- * @author LUISA CAICEDO
- */
 import com.frescuratotal.erp.inventory.dao.LotDAO;
 import com.frescuratotal.erp.inventory.model.Lot;
 import com.frescuratotal.erp.inventory.model.LotStatus;
@@ -15,19 +11,23 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Revisa los lotes y les cambia el estado según su fecha de vencimiento.
- * Es el proceso que se simula una vez al día.
+ * PROCESO: Revisa todos los lotes y cambia su estado segun los dias que
+ * faltan para vencer: Proximo a vencer cuando quedan 7 dias o menos y
+ * Vencido cuando ya paso la fecha. No toca los lotes en cuarentena ni los
+ * rechazados.
+ *
+ * @author LUISA CAICEDO
  */
 public class LotExpirationService {
 
     private final LotDAO lotDAO;
 
-    // Uso normal: crea su propio DAO.
+    // Uso normal: crea por si mismo lo que necesita.
     public LotExpirationService() {
         this(new LotDAO());
     }
 
-    // El DAO llega desde afuera para facilitar las pruebas.
+    // Lo que necesita llega desde afuera para facilitar las pruebas.
     public LotExpirationService(LotDAO lotDAO) {
         this.lotDAO = Objects.requireNonNull(
                 lotDAO,
@@ -35,16 +35,8 @@ public class LotExpirationService {
         );
     }
 
-    /**
-     * Determina el estado que corresponde a un lote
-     * según los días que faltan para su vencimiento.
-     *
-     * Los lotes en cuarentena, vencidos o rechazados
-     * conservan su estado.
-     *
-     * @param lot lote que se desea evaluar
-     * @return estado correspondiente
-     */
+    // Determina el estado que corresponde a un lote segun los dias que faltan para
+    // su vencimiento.
     public LotStatus calculateStatus(Lot lot) {
 
         Objects.requireNonNull(
@@ -70,16 +62,8 @@ public class LotExpirationService {
         return LotStatus.AVAILABLE;
     }
 
-    /**
-     * Revisa todos los lotes y actualiza los estados
-     * que hayan cambiado según su fecha de vencimiento.
-     *
-     * Solo actualiza lotes que todavía estén en AVAILABLE
-     * o NEAR_EXPIRY en la base de datos.
-     *
-     * @return lista de lotes cuyo estado fue actualizado
-     * @throws SQLException si ocurre un error de base de datos
-     */
+    // Revisa todos los lotes y actualiza los estados que hayan cambiado segun su
+    // fecha de vencimiento.
     public List<Lot> updateStatuses() throws SQLException {
 
         List<Lot> changedLots = new ArrayList<>();
@@ -88,7 +72,7 @@ public class LotExpirationService {
 
             LotStatus newStatus = calculateStatus(lot);
 
-            // Solo intenta actualizar si el estado cambió.
+            // Solo intenta actualizar si el estado cambio.
             if (newStatus != lot.getStatus()) {
 
                 boolean updated = lotDAO.updateStatusIfEligible(
@@ -97,7 +81,7 @@ public class LotExpirationService {
                 );
 
                 // Solo registra el cambio si la base de datos
-                // confirmó que el lote seguía siendo elegible.
+                // confirmo que el lote seguia siendo elegible.
                 if (updated) {
                     lot.setStatus(newStatus);
                     changedLots.add(lot);
@@ -108,4 +92,3 @@ public class LotExpirationService {
         return changedLots;
     }
 }
-

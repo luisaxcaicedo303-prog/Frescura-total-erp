@@ -1,16 +1,8 @@
 
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package com.frescuratotal.erp.inventory.test;
 
-/**
- * Prueba del proceso diario de vencimientos
- * Estas pruebas verifican el calculo de estados sin modificar la base de datos.
- *
- * @author LUISA CAICEDO
- */
+// Prueba del proceso diario de vencimientos Estas pruebas verifican el calculo de
+// estados sin modificar la base de datos.
 
 import com.frescuratotal.erp.inventory.model.Lot;
 import com.frescuratotal.erp.inventory.model.LotStatus;
@@ -20,7 +12,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
-
+/**
+ * PROCESO: Prueba el calculo del estado de un lote segun los dias que le
+ * faltan para vencer.
+ *
+ * @author LUISA CAICEDO
+ */
 public class LotExpirationServiceTest {
 
     private LotExpirationService service;

@@ -1,16 +1,18 @@
 
 package com.frescuratotal.erp.inventory.model;
 
-/**
- *
- * @author LUISA CAICEDO
- */
-
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 
+/**
+ * PROCESO: Representa un lote de mercancia con su producto, proveedor,
+ * cantidad, fechas y estado. Tambien calcula cuantos dias le faltan para
+ * vencer y si se puede vender.
+ *
+ * @author LUISA CAICEDO
+ */
 public class Lot {
 
     private int id;                        // id_lote
@@ -32,7 +34,7 @@ public class Lot {
     public Lot() {
     }
 
-    // Cuántos días faltan para que venza el lote
+    // Cuantos dias faltan para que venza el lote
     public long daysUntilExpiration() {
 
         if (expirationDate == null) {
@@ -43,18 +45,18 @@ public class Lot {
         return ChronoUnit.DAYS.between(LocalDate.now(), expirationDate);
     }
 
-    // Un lote está vencido si su fecha de vencimiento ya pasó
+    // Un lote esta vencido si su fecha de vencimiento ya paso
     public boolean isExpired() {
         return daysUntilExpiration() < 0;
     }
 
-    // Próximo a vencer: quedan 7 días o menos
+    // Proximo a vencer: quedan 7 dias o menos
     public boolean isNearExpiry() {
         long days = daysUntilExpiration();
         return days >= 0 && days <= 7;
     }
 
-    // Se puede vender si tiene existencias y está en un estado permitido
+    // Se puede vender si tiene existencias y esta en un estado permitido
     public boolean isSellable() {
 
         if (status == null || quantity == null || expirationDate == null) {
@@ -69,7 +71,7 @@ public class Lot {
                 && !isExpired();
     }
 
-    /* ----- GETTERS Y SETTERS ----- */
+    // GETTERS Y SETTERS
 
     public int getId() { return id; }
     public void setId(int id) { this.id = id; }

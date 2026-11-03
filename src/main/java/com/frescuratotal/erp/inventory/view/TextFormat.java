@@ -5,9 +5,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Funciones de texto para la consola: partir textos largos,
- * armar bordes y filas de tablas, y recortar valores.
- * Son funciones puras (no imprimen ni guardan estado).
+ * PROCESO: Da formato a lo que se muestra: fechas, cantidades y textos
+ * recortados al ancho de la tabla.
  *
  * @author LUISA CAICEDO
  */
@@ -16,9 +15,7 @@ final class TextFormat {
     private TextFormat() {
     }
 
-    /**
-     * Divide textos largos sin salirse del ancho disponible.
-     */
+    // Divide textos largos sin salirse del ancho disponible.
     static List<String> wrapText(String text, int width) {
 
         List<String> lines = new ArrayList<>();

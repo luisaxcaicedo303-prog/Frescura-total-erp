@@ -1,11 +1,6 @@
 
 package com.frescuratotal.erp.inventory.dao;
 
-/**
- *
- * @author LUISA CAICEDO
- */
-
 import com.frescuratotal.erp.common.DatabaseConnection;
 import com.frescuratotal.erp.inventory.model.InspectionResult;
 import com.frescuratotal.erp.inventory.model.QualityInspection;
@@ -20,9 +15,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Lee y guarda inspecciones de calidad en la tabla inspecciones_calidad
- * El insert tiene una version que recibe la conexion para poder usarlo
- * dentro de una transaccion cuando el servicio lo necesite
+ * PROCESO: Guarda y consulta las inspecciones de calidad que el inspector
+ * hace a los lotes.
  *
  * @author LUISA CAICEDO
  */
@@ -55,7 +49,7 @@ public class QualityInspectionDAO {
             statement.setString(4, inspection.getRejectionReason());
             statement.setString(5, inspection.getNotes());
 
-            // el usuario es opcional: si no existe se guarda NULL
+            // el usuario es opcional: si no existe se guarda vacio
             if (inspection.getUserId() != null) {
                 statement.setInt(6, inspection.getUserId());
             } else {
@@ -211,7 +205,7 @@ public class QualityInspectionDAO {
         inspection.setRejectionReason(resultSet.getString("motivo_rechazo"));
         inspection.setNotes(resultSet.getString("notas"));
 
-        // si id_usuario estaba en NULL, conserva null en el objeto
+        // si id_usuario estaba vacio, se deja vacio en el objeto
         int userId = resultSet.getInt("id_usuario");
         if (!resultSet.wasNull()) {
             inspection.setUserId(userId);

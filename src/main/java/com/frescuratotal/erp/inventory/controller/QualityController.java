@@ -15,8 +15,8 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Opciones de calidad: enviar un lote a cuarentena
- * y registrar la inspeccion del inspector.
+ * PROCESO: Maneja los procesos de calidad: mandar un lote a cuarentena y
+ * dejar que el inspector decida si se aprueba o se rechaza.
  *
  * @author LUISA CAICEDO
  */

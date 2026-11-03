@@ -1,10 +1,6 @@
 
 package com.frescuratotal.erp.inventory.dao;
 
-/**
- *
- * @author LUISA CAICEDO
- */
 import com.frescuratotal.erp.common.DatabaseConnection;
 import com.frescuratotal.erp.inventory.model.WasteRecord;
 import java.math.BigDecimal;
@@ -19,9 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Lee y guarda mermas en la tabla registro_mermas
- * El insert tiene una version que recibe la conexion para poder usarlo
- * dentro de una transaccion cuando el servicio lo necesite
+ * PROCESO: Guarda y consulta los registros de merma (productos perdidos).
  *
  * @author LUISA CAICEDO
  */
@@ -50,7 +44,7 @@ public class WasteRecordDAO {
 
             statement.setInt(1, record.getLotId());
 
-            // la inspeccion es opcional: si no hay se guarda NULL
+            // la inspeccion es opcional: si no hay se guarda vacio
             if (record.getInspectionId() != null) {
                 statement.setInt(2, record.getInspectionId());
             } else {
@@ -162,7 +156,7 @@ public class WasteRecordDAO {
         record.setId(resultSet.getInt("id_registro"));
         record.setLotId(resultSet.getInt("id_lote"));
 
-        // si la columna estaba en NULL, wasNull() lo detecta
+        // si la columna estaba vacia, aqui se detecta
         int inspectionId = resultSet.getInt("id_inspeccion");
         if (!resultSet.wasNull()) {
             record.setInspectionId(inspectionId);

@@ -1,11 +1,6 @@
 
 package com.frescuratotal.erp.inventory.service;
 
-/**
- *
- * @author LUISA CAICEDO
- */
-
 import com.frescuratotal.erp.common.DatabaseConnection;
 import com.frescuratotal.erp.users.model.User;
 import com.frescuratotal.erp.users.dao.UserDAO;
@@ -24,15 +19,21 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Objects;
+import java.util.logging.Logger;
+import com.frescuratotal.erp.common.AppLogger;
 
 /**
- * Reglas de calidad del inventario: cuarentena e inspecciones.
+ * PROCESO: Maneja las reglas de calidad: enviar un lote a cuarentena y
+ * registrar la decision del inspector. Si aprueba, el lote vuelve a la
+ * venta; si rechaza, lo que queda pasa a merma. Cada operacion se guarda
+ * completa o no se guarda.
  *
- * Cada operación cambia varias tablas a la vez (lote, cuarentena,
- * inspección, merma), por eso se hacen dentro de UNA transacción:
- * o se guarda todo o no se guarda nada.
+ * @author LUISA CAICEDO
  */
 public class QualityInspectionService {
+
+    private static final Logger LOG =
+            AppLogger.get(QualityInspectionService.class);
 
     private final LotDAO lotDAO;
     private final QuarantineRecordDAO quarantineRecordDAO;
@@ -40,14 +41,14 @@ public class QualityInspectionService {
     private final WasteRecordDAO wasteRecordDAO;
     private final UserDAO userDAO;
 
-    // Uso normal: crea sus propios DAO.
+    // Uso normal: crea por si mismo lo que necesita.
     public QualityInspectionService() {
         this(new LotDAO(), new QuarantineRecordDAO(),
                 new QualityInspectionDAO(), new WasteRecordDAO(),
                 new UserDAO());
     }
 
-    // Los DAO llegan desde afuera para facilitar las pruebas.
+    // Lo que necesita llega desde afuera para facilitar las pruebas.
     public QualityInspectionService(
             LotDAO lotDAO,
             QuarantineRecordDAO quarantineRecordDAO,
@@ -74,11 +75,7 @@ public class QualityInspectionService {
                 userDAO, "El UserDAO no puede ser null.");
     }
 
-    /**
-     * Un operario detecta una anomalía y manda todo el lote a cuarentena.
-     *
-     * @return el ID del registro de cuarentena creado.
-     */
+    // Un operario detecta una anomalia y manda todo el lote a cuarentena.
     public int sendToQuarantine(
             int lotId,
             String reason,
@@ -105,7 +102,7 @@ public class QualityInspectionService {
             connection.setAutoCommit(false);
 
             try {
-                // Bloquea el lote durante la operación.
+                // Reserva el lote para que nadie mas lo cambie durante la operacion.
                 Lot lot = lotDAO.findByIdForUpdate(connection, lotId);
 
                 if (lot == null) {
@@ -150,6 +147,8 @@ public class QualityInspectionService {
                 }
 
                 connection.commit();
+                LOG.info("Lote " + lotId + " enviado a cuarentena por "
+                        + registeredBy.trim());
                 return recordId;
 
             } catch (SQLException | RuntimeException e) {
@@ -159,16 +158,7 @@ public class QualityInspectionService {
         }
     }
 
-    /**
-     * El inspector decide el destino de un lote en cuarentena.
-     *
-     * APROBADO: el lote vuelve a la venta con su estado recalculado.
-     *
-     * RECHAZADO: la existencia restante se registra como merma
-     * y el lote queda en cero con estado REJECTED.
-     *
-     * @return la inspección guardada.
-     */
+    // El inspector decide el destino de un lote en cuarentena.
     public QualityInspection resolveInspection(
             int lotId,
             InspectionResult result,
@@ -203,7 +193,7 @@ public class QualityInspectionService {
             connection.setAutoCommit(false);
 
             try {
-                // Verifica que el usuario esté activo y tenga rol de Inspector.
+                // Verifica que el usuario este activo y tenga rol de Inspector.
                 User inspector = userDAO.findActiveById(
                         connection, inspectorUserId);
 
@@ -219,7 +209,7 @@ public class QualityInspectionService {
                             + " no tiene rol de Inspector.");
                 }
 
-                // Bloquea el lote para evitar modificaciones concurrentes.
+                // Reserva el lote para que nadie mas lo cambie al mismo tiempo.
                 Lot lot = lotDAO.findByIdForUpdate(connection, lotId);
 
                 if (lot == null) {
@@ -232,7 +222,7 @@ public class QualityInspectionService {
                             "El lote no está en cuarentena.");
                 }
 
-                // Busca y bloquea el registro pendiente en la misma transacción.
+                // Busca y reserva el registro pendiente en la misma operacion completa.
                 QuarantineRecord activeRecord =
                         quarantineRecordDAO.findActiveByLotIdForUpdate(
                                 connection, lotId);
@@ -313,6 +303,8 @@ public class QualityInspectionService {
                 }
 
                 connection.commit();
+                LOG.info("Lote " + lotId + " inspeccionado por "
+                        + inspector.getName() + ": " + result);
                 return inspection;
 
             } catch (SQLException | RuntimeException e) {
@@ -322,20 +314,13 @@ public class QualityInspectionService {
         }
     }
 
-    /**
-     * Obtiene directamente los lotes que tienen una inspección pendiente.
-     *
-     * Se aprovecha la consulta EXISTS implementada en LotDAO,
-     * evitando consultar individualmente cada registro de cuarentena.
-     */
+    // Obtiene directamente los lotes que tienen una inspeccion pendiente.
     public List<Lot> findLotsPendingInspection() throws SQLException {
         return lotDAO.findPendingInspection();
     }
 
-    /**
-     * Después de aprobar una inspección, calcula el estado del lote
-     * según su fecha de vencimiento.
-     */
+    // Despues de aprobar una inspeccion, calcula el estado del lote segun su fecha
+    // de vencimiento.
     private LotStatus statusAfterApproval(Lot lot) {
 
         if (lot.isExpired()) {

@@ -12,7 +12,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Consultas de ubicacion de bodega: secciones, pasillos y estantes.
+ * PROCESO: Consulta la ubicacion dentro de la bodega: secciones, pasillos
+ * y estantes con espacio libre.
  *
  * @author LUISA CAICEDO
  */

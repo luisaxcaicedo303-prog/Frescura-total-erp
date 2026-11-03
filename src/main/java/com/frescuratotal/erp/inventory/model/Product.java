@@ -5,7 +5,7 @@ package com.frescuratotal.erp.inventory.model;
 import java.math.BigDecimal;
 
 /**
- * Un producto de la bodega
+ * PROCESO: Representa un producto que maneja la bodega.
  *
  * @author LUISA CAICEDO
  */

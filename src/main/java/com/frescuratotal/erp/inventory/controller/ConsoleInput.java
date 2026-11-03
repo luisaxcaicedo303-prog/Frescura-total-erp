@@ -1,5 +1,6 @@
 package com.frescuratotal.erp.inventory.controller;
 
+import com.frescuratotal.erp.common.OperationCancelledException;
 import com.frescuratotal.erp.inventory.view.InventoryConsoleView;
 
 import java.math.BigDecimal;
@@ -8,9 +9,9 @@ import java.time.format.DateTimeParseException;
 import java.util.Objects;
 
 /**
- * Lecturas de consola que se pueden cancelar escribiendo 0.
- * Las usan todos los controladores del modulo de inventarios,
- * por eso viven en una sola clase y comparten la misma vista.
+ * PROCESO: Lee y revisa lo que la persona escribe en el modulo de
+ * inventario (texto, numeros, fechas y si/no). Si escribe 0 se cancela la
+ * operacion.
  *
  * @author LUISA CAICEDO
  */
@@ -87,9 +88,7 @@ public class ConsoleInput {
         }
     }
 
-    /**
-     * Solicita confirmacion antes de ejecutar una operacion que modifica datos.
-     */
+    // Solicita confirmacion antes de ejecutar una operacion que modifica datos.
     public boolean confirm(String message) {
         while (true) {
             int option = readInt(message + " (1 = Si, 2 = No)");

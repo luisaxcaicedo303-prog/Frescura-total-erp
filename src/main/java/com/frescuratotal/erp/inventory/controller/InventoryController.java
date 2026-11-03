@@ -1,6 +1,7 @@
 
 package com.frescuratotal.erp.inventory.controller;
 
+import com.frescuratotal.erp.common.OperationCancelledException;
 import com.frescuratotal.erp.inventory.service.InventoryService;
 import com.frescuratotal.erp.inventory.service.LotExpirationService;
 import com.frescuratotal.erp.inventory.service.QualityInspectionService;
@@ -13,10 +14,9 @@ import java.util.NoSuchElementException;
 import java.util.Objects;
 
 /**
- * Controlador principal del modulo de Inventarios y Calidad.
- * Solo muestra el menu, revisa los permisos del rol y reparte
- * cada opcion al controlador que corresponde:
- * LotController, QualityController o WasteController.
+ * PROCESO: Controla el menu del modulo de Inventarios y Calidad. Segun el
+ * rol (administrador, operario o inspector) deja entrar a cada opcion y
+ * llama al controlador que corresponde.
  *
  * @author LUISA CAICEDO
  */

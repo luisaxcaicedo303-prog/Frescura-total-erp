@@ -4,7 +4,8 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
- * Venta de un lote a un cliente (sirve para la trazabilidad).
+ * PROCESO: Representa la venta de un lote a un cliente. Sirve para saber a
+ * quien se le entrego mercancia de un lote.
  *
  * @author LUISA CAICEDO
  */
@@ -40,7 +41,7 @@ public class LotSale {
         return saleNumber;
     }
 
-    // puede ser null si la venta no tiene fecha
+    // puede ser vacio si la venta no tiene fecha
     public LocalDate getSaleDate() {
         return saleDate;
     }

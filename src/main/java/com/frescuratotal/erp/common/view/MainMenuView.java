@@ -1,4 +1,5 @@
 
+
 package com.frescuratotal.erp.common.view;
 
 import com.frescuratotal.erp.inventory.model.Lot;
@@ -8,7 +9,8 @@ import java.util.NoSuchElementException;
 import java.util.Scanner;
 
 /**
- * Pantallas del menu principal y mensajes generales.
+ * PROCESO: Muestra las pantallas del menu principal: bienvenida, opciones
+ * segun el rol, alertas de vencimiento y mensajes de despedida.
  *
  * @author LUISA CAICEDO
  */
@@ -51,7 +53,7 @@ public class MainMenuView {
         scanner.nextLine();
     }
 
-    // cuadro de bienvenida
+    // Cuadro de bienvenida.
     public void showWelcome() {
         System.out.println();
         ConsoleBox.title("FRESCURA TOTAL",
@@ -60,7 +62,7 @@ public class MainMenuView {
                 "ERP PARA LA BODEGA DE ALIMENTOS");
     }
 
-    // saludo despues de iniciar sesion
+    // Saludo despues de iniciar sesion.
     public void showLoginSuccess(User user) {
         System.out.println();
         ConsoleBox.top();
@@ -73,7 +75,7 @@ public class MainMenuView {
         ConsoleBox.bottom();
     }
 
-    // menu segun el rol y lectura de la opcion
+    // Menu segun el rol y lectura de la opcion.
     public int readOption(User user) {
 
         System.out.println();
@@ -98,8 +100,12 @@ public class MainMenuView {
             ConsoleBox.left("[4]  Logistica y Entregas");
             ConsoleBox.left("[5]  Administracion de Usuarios");
 
-        } else if (user.isInspector() || user.isOperator()) {
+        } else if (user.isInspector()) {
             ConsoleBox.left("[1]  Inventarios y Calidad");
+
+        } else if (user.isOperator()) {
+            ConsoleBox.left("[1]  Inventarios y Calidad");
+            ConsoleBox.left("[2]  Proveedores y Compras");
 
         } else if (user.isSeller()) {
             ConsoleBox.left("[3]  Ventas y Facturacion");
@@ -128,7 +134,7 @@ public class MainMenuView {
         }
     }
 
-    // alertas de lotes por vencer y vencidos
+    // Alertas de lotes por vencer y vencidos.
     public void showAlerts(int nearExpiry, int expired) {
         System.out.println();
         ConsoleBox.top();
@@ -150,7 +156,7 @@ public class MainMenuView {
         ConsoleBox.bottom();
     }
 
-    // resultado del proceso diario de vencimientos
+    // Resultado del proceso diario de vencimientos.
     public void showExpirationUpdate(List<Lot> changed) {
 
         if (changed.isEmpty()) {
@@ -175,7 +181,7 @@ public class MainMenuView {
         ConsoleBox.bottom();
     }
 
-    // modulo que todavia no existe
+    // Modulo que todavia no existe.
     public void showNotAvailable(String moduleName) {
         System.out.println("[INFO] El modulo de " + moduleName
                 + " todavia no esta disponible en esta version.");
@@ -186,20 +192,20 @@ public class MainMenuView {
         System.out.println("  [ERROR] " + message);
     }
 
-    // despedida cuando no se inicio sesion
+    // Despedida cuando no se inicio sesion.
     public void showShortGoodbye() {
         System.out.println();
         System.out.println("  Gracias por utilizar FRESCURA TOTAL.");
         System.out.println("  Hasta luego.");
     }
 
-    // la entrada se cerro de golpe
+    // La entrada se cerro de golpe.
     public void showInputClosed() {
         System.out.println();
         System.out.println("  Entrada cerrada. Hasta luego.");
     }
 
-    // cuadro final al cerrar sesion
+    // Cuadro final al cerrar sesion.
     public void showSessionEnd() {
         System.out.println();
         ConsoleBox.title("SESION FINALIZADA",

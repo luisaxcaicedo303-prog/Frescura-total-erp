@@ -10,7 +10,8 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
- * Pruebas de trazabilidad. Solo consultan la base de datos.
+ * PROCESO: Prueba contra la base de datos real las consultas de
+ * trazabilidad de un lote.
  *
  * @author LUISA CAICEDO
  */

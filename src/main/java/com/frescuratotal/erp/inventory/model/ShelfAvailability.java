@@ -1,7 +1,8 @@
 package com.frescuratotal.erp.inventory.model;
 
 /**
- * Estante de bodega con su capacidad y sus posiciones libres.
+ * PROCESO: Representa un estante con su capacidad y las posiciones que
+ * tiene libres.
  *
  * @author LUISA CAICEDO
  */

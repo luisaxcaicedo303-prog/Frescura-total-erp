@@ -1,15 +1,7 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package com.frescuratotal.erp.inventory.test;
 
-/**
- * Pruebas del acceso a datos de lotes.
- * Estas pruebas consultan la base de datos sin insertar ni modificar registros.
- *
- * @author LUISA CAICEDO
- */
+// Pruebas del acceso a datos de lotes. Estas pruebas consultan la base de datos sin
+// insertar ni modificar registros.
 import com.frescuratotal.erp.inventory.dao.LotDAO;
 import com.frescuratotal.erp.inventory.model.Lot;
 import com.frescuratotal.erp.inventory.model.LotStatus;
@@ -21,6 +13,12 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
+/**
+ * PROCESO: Prueba contra la base de datos real las busquedas de lotes (por
+ * estado, ubicacion, numero y existencias).
+ *
+ * @author LUISA CAICEDO
+ */
 public class LotDAOTest {
 
     private LotDAO lotDAO;
@@ -58,12 +56,16 @@ public class LotDAOTest {
     @Test
     void testFindByLotNumber() throws SQLException {
 
-        Lot lot = lotDAO.findByLotNumber("LOT-2026-0001");
+        Lot lot = lotDAO.findByLotNumber("LOT-2026-F7FD8B2D");
 
-        assertNotNull(lot, "Debe encontrarse el lote LOT-2026-0001.");
-        assertEquals("LOT-2026-0001", lot.getLotNumber());
+        assertNotNull(lot, "Debe encontrarse el lote registrado.");
 
-        System.out.println("Lote encontrado: " + lot);
+        assertEquals(
+                "LOT-2026-F7FD8B2D",
+                lot.getLotNumber()
+        );
+
+    System.out.println("Lote encontrado: " + lot);
     }
 
     @Test

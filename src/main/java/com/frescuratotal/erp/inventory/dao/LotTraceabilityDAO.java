@@ -13,7 +13,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Consultas de trazabilidad: de donde vino un lote y a quien se vendio.
+ * PROCESO: Hace las consultas de trazabilidad: de que proveedor viene un
+ * lote y a que clientes se les vendio.
  *
  * @author LUISA CAICEDO
  */
@@ -22,7 +23,7 @@ public class LotTraceabilityDAO {
     // id del estado de venta cancelada en la tabla estados_venta
     private static final int CANCELED_SALE_STATUS_ID = 5;
 
-    // proveedor de un lote (null si no existe)
+    // proveedor de un lote (vacio si no existe)
     public String findSupplierByLot(int lotId) throws SQLException {
 
         if (lotId <= 0) {

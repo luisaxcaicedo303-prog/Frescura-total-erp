@@ -17,8 +17,8 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Opciones de mermas: registrar una merma, dar de baja lotes vencidos
- * y consultar el historial de mermas.
+ * PROCESO: Maneja los procesos de mermas: registrar productos perdidos,
+ * dar de baja los lotes vencidos y consultar el historial de mermas.
  *
  * @author LUISA CAICEDO
  */

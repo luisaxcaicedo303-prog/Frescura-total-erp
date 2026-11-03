@@ -2,16 +2,6 @@
 
 package com.frescuratotal.erp.users.view;
 
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
-
-/**
- *
- * @author LUISA CAICEDO
- */
-
 import com.frescuratotal.erp.users.model.User;
 import java.util.List;
 import java.util.Map;
@@ -19,7 +9,9 @@ import java.util.NoSuchElementException;
 import java.util.Scanner;
 
 /**
- * Presenta las opciones y la informacion de administracion de usuarios.
+ * PROCESO: Muestra el menu de usuarios y las listas y fichas de usuarios.
+ *
+ * @author LUISA CAICEDO
  */
 public class UserConsoleView {
 

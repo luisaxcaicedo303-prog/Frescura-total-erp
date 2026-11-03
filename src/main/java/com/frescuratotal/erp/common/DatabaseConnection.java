@@ -1,23 +1,24 @@
 
 package com.frescuratotal.erp.common;
-/**
- *
- * @author LUISA CAICEDO
- */
-
 import java.io.IOException;
 import java.io.InputStream;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.Properties;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /**
- * Conecta el programa con la base de datos
- * Usa Singleton para que solo exista un objeto de esta clase
- * Los datos de conexion vienen de db.properties para no dejar la clave en el codigo
+ * PROCESO: Abre la conexion con la base de datos MySQL. Lee el usuario y
+ * la clave del archivo db.properties para no dejarlos escritos dentro del
+ * codigo.
+ *
+ * @author LUISA CAICEDO
  */
 public class DatabaseConnection {
+
+    private static final Logger LOG = AppLogger.get(DatabaseConnection.class);
 
     // el unico objeto de esta clase
     private static DatabaseConnection instance;
@@ -57,7 +58,7 @@ public class DatabaseConnection {
     }
 
     // devuelve el unico objeto y lo crea la primera vez
-    // synchronized para que dos hilos no creen dos objetos
+    // protegido para que dos procesos no creen dos objetos a la vez
     public static synchronized DatabaseConnection getInstance() {
         if (instance == null) {
             instance = new DatabaseConnection();
@@ -67,6 +68,11 @@ public class DatabaseConnection {
 
     // abre una conexion nueva con la base de datos
     public Connection getConnection() throws SQLException {
-        return DriverManager.getConnection(url, user, password);
+        try {
+            return DriverManager.getConnection(url, user, password);
+        } catch (SQLException e) {
+            LOG.log(Level.SEVERE, "No se pudo conectar a la base de datos", e);
+            throw e;
+        }
     }
 }

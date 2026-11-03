@@ -1,11 +1,6 @@
 
 package com.frescuratotal.erp.inventory.dao;
 
-/**
- *
- * @author LUISA CAICEDO
- */
-
 import com.frescuratotal.erp.common.DatabaseConnection;
 import com.frescuratotal.erp.inventory.model.QuarantineRecord;
 import java.sql.Connection;
@@ -18,9 +13,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Lee y guarda registros en la tabla registro_cuarentena
- * Los metodos que cambian datos tienen una version que recibe la conexion,
- * para poder usarlos dentro de una transaccion cuando el servicio lo necesite
+ * PROCESO: Guarda y consulta los registros de cuarentena: cuando entra un
+ * lote, por que y cuando se resuelve.
+ *
+ * @author LUISA CAICEDO
  */
 public class QuarantineRecordDAO {
 
@@ -84,7 +80,7 @@ public class QuarantineRecordDAO {
         return records;
     }
 
-    // el registro que todavia espera al inspector (o null si no hay)
+    // el registro que todavia espera al inspector (o vacio si no hay)
     public QuarantineRecord findActiveByLotId(int lotId) throws SQLException {
         checkLotId(lotId);
 
@@ -93,8 +89,8 @@ public class QuarantineRecordDAO {
         }
     }
 
-    // busca Y BLOQUEA el registro (FOR UPDATE) usando la conexion de una transaccion
-    // solo tiene sentido dentro de una transaccion abierta
+    // busca y reserva el registro (nadie mas lo cambia) dentro de una operacion completa
+    // solo se usa dentro de una operacion completa ya iniciada
     public QuarantineRecord findActiveByLotIdForUpdate(Connection connection, int lotId)
             throws SQLException {
         checkLotId(lotId);
@@ -106,7 +102,7 @@ public class QuarantineRecordDAO {
         return queryActiveByLotId(connection, lotId, true);
     }
 
-    // consulta comun; solo agrega FOR UPDATE cuando se pide
+    // consulta comun; solo reserva el registro cuando se pide
     private QuarantineRecord queryActiveByLotId(Connection connection, int lotId,
             boolean lock) throws SQLException {
         String sql = SELECT_ALL + " WHERE id_lote = ? AND resuelta = FALSE "

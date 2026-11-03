@@ -1,10 +1,6 @@
 
 package com.frescuratotal.erp.inventory.service;
 
-/**
- *
- * @author LUISA CAICEDO
- */
 import com.frescuratotal.erp.inventory.dao.LotDAO;
 import com.frescuratotal.erp.inventory.dao.ProductDAO;
 import com.frescuratotal.erp.inventory.dao.LotTraceabilityDAO;
@@ -23,13 +19,19 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.logging.Logger;
+import com.frescuratotal.erp.common.AppLogger;
 
 /**
- * Servicio encargado de coordinar las operaciones principales
- * del inventario, las reglas de recepción de mercancía
- * y las consultas de trazabilidad.
+ * PROCESO: Reune las reglas principales del inventario: recibir mercancia
+ * validando los datos y consultar lotes, ubicaciones y trazabilidad.
+ *
+ * @author LUISA CAICEDO
  */
 public class InventoryService {
+
+    private static final Logger LOG =
+            AppLogger.get(InventoryService.class);
 
     private final LotDAO lotDAO;
     private final ProductDAO productDAO;
@@ -71,9 +73,7 @@ public class InventoryService {
         this.traceabilityDAO = Objects.requireNonNull(traceabilityDAO);
     }
 
-    /**
-     * Registra la recepción de un lote de mercancía.
-     */
+    // Registra la recepcion de un lote de mercancia.
     public void receiveLot(Lot lot) throws SQLException {
 
         if (lot == null) {
@@ -119,11 +119,11 @@ public class InventoryService {
         lot.setStatus(calculateInitialStatus(lot));
 
         lotDAO.insert(lot);
+        LOG.info("Lote recibido: " + lot.getLotNumber()
+                + " del proveedor " + lot.getSupplierId());
     }
 
-    /**
-     * Determina el estado inicial según la fecha de vencimiento.
-     */
+    // Determina el estado inicial segun la fecha de vencimiento.
     public LotStatus calculateInitialStatus(Lot lot) {
 
         if (lot == null) {
@@ -149,38 +149,27 @@ public class InventoryService {
         return LotStatus.AVAILABLE;
     }
 
-    /**
-     * Consulta el proveedor asociado a un lote.
-     */
+    // Consulta el proveedor asociado a un lote.
     public String findSupplierByLot(int lotId) throws SQLException {
         return traceabilityDAO.findSupplierByLot(lotId);
     }
 
-    /**
-     * Consulta los clientes que recibieron productos
-     * provenientes de un lote.
-     */
+    // Consulta los clientes que recibieron productos provenientes de un lote.
     public List<LotSale> findSalesByLot(int lotId) throws SQLException {
         return traceabilityDAO.findSalesByLot(lotId);
     }
 
-    /**
-     * Consulta los lotes que todavía tienen existencias.
-     */
+    // Consulta los lotes que todavia tienen existencias.
     public List<Lot> findLotsWithRemainingQuantity() throws SQLException {
         return lotDAO.findLotsWithRemainingQuantity();
     }
 
-    /**
-     * Consulta los lotes próximos a vencer.
-     */
+    // Consulta los lotes proximos a vencer.
     public List<Lot> findLotsNearExpiration() throws SQLException {
         return lotDAO.findLotsNearExpiration();
     }
 
-    /**
-     * Consulta los lotes almacenados en una ubicación específica.
-     */
+    // Consulta los lotes almacenados en una ubicacion especifica.
     public List<Lot> findLotsByLocation(
             String aisle,
             String shelf) throws SQLException {
@@ -203,10 +192,8 @@ public class InventoryService {
         );
     }
 
-    /**
-     * Proveedor de cada lote con existencias en una ubicacion,
-     * obtenido con una sola consulta.
-     */
+    // Proveedor de cada lote con existencias en una ubicacion, obtenido con una sola
+    // consulta.
     public Map<Integer, String> findSupplierNamesByLocation(
             String aisle,
             String shelf) throws SQLException {
@@ -214,10 +201,8 @@ public class InventoryService {
         return traceabilityDAO.findSupplierNamesByLocation(aisle, shelf);
     }
 
-    /**
-     * Consulta los lotes con existencias de los productos
-     * cuyo nombre contiene el texto indicado.
-     */
+    // Consulta los lotes con existencias de los productos cuyo nombre contiene el
+    // texto indicado.
     public List<Lot> findLotsByProductName(String productName)
             throws SQLException {
 
@@ -255,9 +240,7 @@ public class InventoryService {
         return lot;
     }
 
-    /**
-     * Busca un lote usando su ID o su numero de lote.
-     */
+    // Busca un lote usando su ID o su numero de lote.
     public Lot findLotByIdentifier(String identifier) throws SQLException {
 
         if (identifier == null || identifier.trim().isEmpty()) {
@@ -293,9 +276,7 @@ public class InventoryService {
         return lot;
     }
 
-    /**
-     * Consulta el registro activo de cuarentena de un lote.
-     */
+    // Consulta el registro activo de cuarentena de un lote.
     public QuarantineRecord findActiveQuarantineByLot(int lotId)
             throws SQLException {
 
@@ -341,10 +322,8 @@ public class InventoryService {
         return productDAO.findActiveSuppliersByProduct(productId);
     }
 
-    /**
-     * Consulta la categoría de un producto para recomendar
-     * su sección de almacenamiento.
-     */
+    // Consulta la categoria de un producto para recomendar su seccion de
+    // almacenamiento.
     public String findProductCategory(int productId) throws SQLException {
 
         if (productId <= 0) {
