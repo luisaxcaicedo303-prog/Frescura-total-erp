@@ -1,0 +1,100 @@
+
+
+package com.frescuratotal.erp.inventory.model;
+
+import java.time.LocalDateTime;
+
+/**
+ * PROCESO: Representa el resultado de una inspeccion de calidad hecha a un
+ * lote.
+ *
+ * @author LUISA CAICEDO
+ */
+public class QualityInspection {
+
+    private int id;
+    private int lotId;
+    private LocalDateTime inspectionDate;
+    private InspectionResult result;     // Aprobado o Rechazado
+    private String inspectorName;
+    private String rejectionReason;      // motivo si el lote fue rechazado
+    private String notes;
+    private Integer userId;              // puede ser vacio si no hay usuario asociado
+
+    // registro vacio para llenarlo despues
+    public QualityInspection() {
+    }
+
+    // getters y setters
+    public int getId() {
+        return id;
+    }
+
+    public void setId(int id) {
+        this.id = id;
+    }
+
+    public int getLotId() {
+        return lotId;
+    }
+
+    public void setLotId(int lotId) {
+        this.lotId = lotId;
+    }
+
+    public LocalDateTime getInspectionDate() {
+        return inspectionDate;
+    }
+
+    public void setInspectionDate(LocalDateTime inspectionDate) {
+        this.inspectionDate = inspectionDate;
+    }
+
+    public InspectionResult getResult() {
+        return result;
+    }
+
+    public void setResult(InspectionResult result) {
+        this.result = result;
+    }
+
+    public String getInspectorName() {
+        return inspectorName;
+    }
+
+    public void setInspectorName(String inspectorName) {
+        this.inspectorName = inspectorName;
+    }
+
+    public String getRejectionReason() {
+        return rejectionReason;
+    }
+
+    public void setRejectionReason(String rejectionReason) {
+        this.rejectionReason = rejectionReason;
+    }
+
+    public String getNotes() {
+        return notes;
+    }
+
+    public void setNotes(String notes) {
+        this.notes = notes;
+    }
+
+    public Integer getUserId() {
+        return userId;
+    }
+
+    public void setUserId(Integer userId) {
+        this.userId = userId;
+    }
+
+    @Override
+    public String toString() {
+        return "QualityInspection{id=" + id
+                + ", lotId=" + lotId
+                + ", result=" + result
+                + ", inspectorName=" + inspectorName + "}";
+    }
+}
