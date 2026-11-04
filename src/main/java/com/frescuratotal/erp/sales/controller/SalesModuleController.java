@@ -12,9 +12,11 @@ import com.frescuratotal.erp.sales.model.SaleSummary;
 import com.frescuratotal.erp.sales.model.SellableProduct;
 import com.frescuratotal.erp.sales.service.CustomerService;
 import com.frescuratotal.erp.sales.service.InvoiceService;
+import com.frescuratotal.erp.sales.service.SalesReportService;
 import com.frescuratotal.erp.sales.service.SalesService;
 import com.frescuratotal.erp.sales.view.SalesConsoleView;
 import com.frescuratotal.erp.users.model.User;
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.nio.file.Path;
 import java.sql.SQLException;
@@ -60,6 +62,7 @@ public class SalesModuleController {
     private final SalesService salesService;         // reglas de ventas
     private final InvoiceService invoiceService;     // facturas
     private final SalesDAO salesDAO;                 // lista de ventas
+    private final SalesReportService reportService;  // reporte en CSV
     private final SalesConsoleView view;             // pantallas
     private final SalesInput input;                  // lectura de datos
     private final User user;                         // quien inicio sesion
@@ -67,16 +70,18 @@ public class SalesModuleController {
     // uso normal: crea los servicios y la vista del modulo
     public SalesModuleController(Scanner scanner, User user) {
         this(new CustomerService(), new SalesService(), new InvoiceService(), new SalesDAO(),
-                new SalesConsoleView(scanner), user);
+                new SalesReportService(), new SalesConsoleView(scanner), user);
     }
 
     // las piezas llegan desde afuera para facilitar las pruebas
     public SalesModuleController(CustomerService customerService, SalesService salesService,
-            InvoiceService invoiceService, SalesDAO salesDAO, SalesConsoleView view, User user) {
+            InvoiceService invoiceService, SalesDAO salesDAO, SalesReportService reportService,
+            SalesConsoleView view, User user) {
         this.customerService = Objects.requireNonNull(customerService);
         this.salesService = Objects.requireNonNull(salesService);
         this.invoiceService = Objects.requireNonNull(invoiceService);
         this.salesDAO = Objects.requireNonNull(salesDAO);
+        this.reportService = Objects.requireNonNull(reportService);
         this.view = Objects.requireNonNull(view);
         this.input = new SalesInput(view);
         this.user = user;
@@ -105,7 +110,9 @@ public class SalesModuleController {
                     MenuItem.operation("Ver o reimprimir factura (PDF)",
                             "REIMPRIMIR FACTURA", this::reprintInvoice),
                     MenuItem.operation("Enviar ventas a despacho (En Preparacion)",
-                            "ENVIAR A DESPACHO", this::sendToDispatch)));
+                            "ENVIAR A DESPACHO", this::sendToDispatch),
+                    MenuItem.operation("Exportar reporte de ventas (CSV)",
+                            "REPORTE DE VENTAS", this::exportReport)));
 
         } catch (NoSuchElementException e) {
             // se cerro la entrada: se sale del modulo
@@ -270,6 +277,16 @@ public class SalesModuleController {
                     + pdf.toAbsolutePath());
         } catch (java.io.IOException e) {
             view.showError("No se pudo crear el PDF: " + e.getMessage());
+        }
+    }
+
+    // guarda el reporte de ventas en un archivo CSV y muestra lo que se leyo de vuelta
+    private void exportReport() throws SQLException {
+        view.showMessage("Armando el reporte con todas las ventas...");
+        try {
+            view.showReportResult(reportService.exportSalesReport());
+        } catch (IOException e) {
+            view.showError("No se pudo guardar el archivo del reporte: " + e.getMessage());
         }
     }
 

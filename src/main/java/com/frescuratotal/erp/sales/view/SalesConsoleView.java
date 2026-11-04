@@ -11,6 +11,8 @@ import com.frescuratotal.erp.sales.model.DocumentType;
 import com.frescuratotal.erp.sales.model.SaleLine;
 import com.frescuratotal.erp.sales.model.SaleRecord;
 import com.frescuratotal.erp.sales.model.SaleSummary;
+import com.frescuratotal.erp.sales.model.SalesReportLine;
+import com.frescuratotal.erp.sales.model.SalesReportResult;
 import com.frescuratotal.erp.sales.model.SellableLot;
 import com.frescuratotal.erp.sales.model.SellableProduct;
 import java.math.BigDecimal;
@@ -324,6 +326,44 @@ public class SalesConsoleView {
                     money(sale.total()),
                     cut(sale.statusName(), 15),
                     sale.invoiceNumber() == null ? "Sin factura" : sale.invoiceNumber());
+        }
+        line();
+    }
+
+    // ------------------------------------------------------------ reporte en CSV
+
+    // resultado del reporte: donde quedo, que se leyo del archivo y los mejores clientes
+    public void showReportResult(SalesReportResult result) {
+        System.out.println();
+        ConsoleBox.top();
+        ConsoleBox.empty();
+        ConsoleBox.centered("REPORTE GUARDADO");
+        ConsoleBox.empty();
+        ConsoleBox.divider();
+        ConsoleBox.field("Archivo", result.file().getFileName().toString());
+        ConsoleBox.field("Ventas", result.salesIncluded() + " (sin canceladas)");
+        ConsoleBox.field("Escritas", result.linesWritten() + " lineas");
+        ConsoleBox.field("Leidas", result.linesRead() + " lineas");
+        ConsoleBox.bottom();
+
+        showSuccess("Archivo guardado en: " + result.file().toAbsolutePath());
+
+        // lo que se leyo de vuelta del archivo, para comprobar que quedo bien
+        System.out.println();
+        showMessage("Primeras lineas leidas del archivo:");
+        line();
+        result.preview().forEach(System.out::println);
+        line();
+
+        // los clientes que mas compraron
+        System.out.println();
+        showMessage("Los 5 clientes que mas han comprado:");
+        System.out.printf("%-4s %-40s %8s %20s%n", "#", "CLIENTE", "VENTAS", "TOTAL");
+        line();
+        int position = 1;
+        for (SalesReportLine customer : result.topCustomers()) {
+            System.out.printf("%-4s %-40s %8d %20s%n", position++, cut(customer.group(), 40),
+                    customer.sales(), "$ " + money(customer.total()));
         }
         line();
     }

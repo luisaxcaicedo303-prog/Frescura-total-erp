@@ -111,7 +111,7 @@ docs/
 ├── database.sql             // DDL + DML
 ├── verify_database.sql      // comprobaciones de coherencia de los datos
 ├── diagrama_er.png          // diagrama entidad-relación
-├── diagrama_clases.png      // diagrama de clases UML (paquetes model)
+├── diagrama_clases.png      // diagrama de clases UML (model de los 4 módulos, usuarios y clases comunes)
 └── docker-compose.yml       // MySQL 8 opcional en Docker
 ```
 

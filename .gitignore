@@ -3,3 +3,4 @@ nbproject/private/
 src/main/resources/db.properties
 logs/
 facturas/
+reportes/

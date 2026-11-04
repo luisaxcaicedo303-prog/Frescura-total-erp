@@ -256,6 +256,24 @@ public class SalesDAO {
         }
     }
 
+    // TODAS LAS VENTAS (PARA EL REPORTE EN CSV)
+    // trae todas las ventas, de la mas vieja a la mas nueva
+    public List<SaleRecord> findAllSales() throws SQLException {
+
+        String sql = "SELECT v.id_venta, v.numero_venta, v.fecha_venta, c.nombre AS cliente, "
+                + "v.monto_total, e.nombre AS estado, f.numero_factura, v.usuario_registro "
+                + "FROM ventas v "
+                + "JOIN clientes c ON c.id_cliente = v.id_cliente "
+                + "JOIN estados_venta e ON e.id_estado = v.id_estado "
+                + "LEFT JOIN facturas f ON f.id_venta = v.id_venta "
+                + "ORDER BY v.fecha_venta, v.id_venta";
+
+        try (Connection connection = DatabaseConnection.getInstance().getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            return mapSaleRecords(statement);
+        }
+    }
+
     // corre la consulta de ventas y arma la lista
     private List<SaleRecord> mapSaleRecords(PreparedStatement statement) throws SQLException {
 
