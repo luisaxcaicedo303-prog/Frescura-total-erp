@@ -6,7 +6,8 @@ Frescura Total es una bodega que conecta a productores agrícolas con restaurant
 
 ## Autores
 
-- **Luisa Caicedo**
+- **Luisa Fernanda Caicedo Florez**
+- **Juliana Marcela Cañizares Marquez**
 
 ## Requerimientos previos
 
