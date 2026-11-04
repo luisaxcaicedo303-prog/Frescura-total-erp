@@ -75,14 +75,15 @@ Todos los usuarios tienen la contraseña **`Frescura2026*`**, guardada en la bas
    Nota: este es un proyecto Maven, así que lo compilado queda en `target/` y no en `dist/`, que es la carpeta de los proyectos Ant.
 6. **Pruebas automáticas:** *Run → Test Project* (`Alt + F6`) o `mvn test`. Hay pruebas unitarias con JUnit 5 y Mockito (FEFO, cálculo de descuentos e IVA, CUFE y QR, validaciones de clientes, usuarios, proveedores, flota y rutas) y pruebas de integración contra MySQL. Si la base de datos no está disponible, las pruebas de integración se saltan en vez de fallar.
 
-Las facturas PDF se guardan en la carpeta **`facturas/`** y el diario de la aplicación en **`logs/erp.log`**, las dos dentro de la carpeta desde donde se ejecuta el programa.
+Las facturas PDF se guardan en la carpeta **`facturas/`**, los reportes de ventas en **`reportes/`** y el diario de la aplicación en **`logs/erp.log`**, las tres dentro de la carpeta desde donde se ejecuta el programa. Estas carpetas se crean solas al ejecutar y no se suben a Git.
 
 ### Recorrido rápido
 
 1. **Inventarios** (operario): recibir un lote → queda Disponible o Próximo a Vencer según su fecha.
 2. **Ventas** (vendedor): *Nueva venta* → escoger cliente → agregar productos → *Ver resumen* (muestra el reparto FEFO por lote y el 50 % de descuento en lotes próximos a vencer) → *Confirmar*. Se descuenta el inventario y se crea `facturas/FAC-AAAA-NNNN.pdf`.
 3. **Ventas:** *Enviar ventas a despacho* → la venta pasa a **En Preparación**.
-4. **Logística:** *Panel de despachos* → *Crear ruta* (pedidos + vehículo + conductor) → *Iniciar ruta* (**En Tránsito**) → *Registrar entrega* (**Entregada**). Con el último pedido entregado, la ruta queda **Completada**.
+4. **Ventas:** *Exportar reporte de ventas (CSV)* → se crea `reportes/reporte_ventas_AAAA-MM-DD.csv` (se abre en Excel) con todas las ventas, el total por cliente, por vendedor y por estado. El programa vuelve a leer el archivo para comprobar que quedó completo y muestra los 5 clientes que más han comprado.
+5. **Logística:** *Panel de despachos* → *Crear ruta* (pedidos + vehículo + conductor) → *Iniciar ruta* (**En Tránsito**) → *Registrar entrega* (**Entregada**). Con el último pedido entregado, la ruta queda **Completada**.
 
 ## Estructura del proyecto
 
@@ -98,7 +99,7 @@ src/main/java/com/frescuratotal/erp/
 │   ├── model/ dao/ service/ view/ controller/
 ├── suppliers/                // Módulo 2: Proveedores y Compras
 │   ├── model/ dao/ service/ view/ controller/
-├── sales/                    // Módulo 3: Ventas y Facturación (clientes, FEFO, promociones, factura PDF)
+├── sales/                    // Módulo 3: Ventas y Facturación (clientes, FEFO, promociones, factura PDF, reporte CSV)
 │   ├── model/ dao/ service/ view/ controller/
 ├── logistics/                // Módulo 4: Logística y Entregas (panel, rutas, vehículos, conductores)
 │   ├── model/ dao/ service/ view/ controller/
@@ -145,3 +146,8 @@ Los controladores de módulo arman sus menús como una lista de `MenuItem`. Cada
 
 ### Transacciones (unidad de trabajo)
 Las operaciones que cambian varias tablas se hacen en **una sola transacción JDBC** con `commit` y `rollback`: recibir un lote, registrar una merma, inspeccionar, confirmar una venta (bloquea los lotes con `SELECT … FOR UPDATE`, guarda la venta y sus detalles, descuenta el inventario y guarda la factura) y crear, iniciar, entregar o cancelar una ruta. Si algo falla en la mitad, no queda nada a medias; por ejemplo, nunca queda una factura de una venta que no se guardó. Si dos usuarios intentan vender las mismas unidades o meter el mismo pedido en dos rutas al mismo tiempo, solo uno lo logra.
+
+### Programación funcional, Stream API y manejo de archivos
+- **Lambdas y referencias a métodos:** las opciones de los menús son lambdas (`() -> view.showVehicles(...)`) o referencias (`this::sendToDispatch`) guardadas en la interfaz funcional `Action`; `removeIf(item -> ...)` quita productos del pedido y `Comparator.comparing(SellableLot::getExpirationDate)` ordena los lotes para el FEFO.
+- **Stream API:** `SalesReportService` agrupa las ventas con `Collectors.groupingBy` (por cliente y por vendedor) y `Collectors.counting` (por estado), y las ordena con `sorted`; `FleetService` filtra los vehículos y conductores disponibles con `filter`; `FefoAllocator` suma lo disponible con `map` y `reduce`.
+- **Manejo de archivos:** la aplicación lee sus credenciales de `db.properties`, escribe las facturas en PDF (`facturas/`), el diario en `logs/erp.log` y el reporte de ventas en CSV (`reportes/`) con `Files.write`. Ese reporte se vuelve a leer con `Files.readAllLines` para comprobar que se escribió completo.
