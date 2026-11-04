@@ -2,10 +2,12 @@
 
 package com.frescuratotal.erp.users.view;
 
+import com.frescuratotal.erp.common.view.ConsoleBox;
+import com.frescuratotal.erp.common.view.ConsoleScreen;
+import com.frescuratotal.erp.common.OperationCancelledException;
 import com.frescuratotal.erp.users.model.User;
 import java.util.List;
 import java.util.Map;
-import java.util.NoSuchElementException;
 import java.util.Scanner;
 
 /**
@@ -32,50 +34,43 @@ public class UserConsoleView {
 
     // Limpia la pantalla de la consola.
     public void clearConsole() {
-
-        if (System.console() != null) {
-            System.out.print("\033[H\033[2J");
-            System.out.flush();
-        } else {
-            // Alternativa para la ventana Output de NetBeans.
-            for (int i = 0; i < 60; i++) {
-                System.out.println();
-            }
-        }
+        ConsoleScreen.clear();
     }
 
     // Espera que el usuario presione ENTER.
     public void pause() {
-        System.out.println();
-        System.out.print("  Presione ENTER para continuar...");
-
-        if (!scanner.hasNextLine()) {
-            throw new NoSuchElementException("Entrada cerrada.");
-        }
-
-        scanner.nextLine();
+        ConsoleScreen.pause(scanner);
     }
 
     // Muestra el encabezado de la vista.
     private void showTitle(String title) {
         System.out.println();
-        System.out.println(LINE);
-        System.out.println("                 " + title);
-        System.out.println(LINE);
+        ConsoleBox.top();
+        ConsoleBox.centered("FRESCURA TOTAL");
+        ConsoleBox.centered("ADMINISTRACION DE USUARIOS");
+        ConsoleBox.divider();
+        ConsoleBox.centered(title);
+        ConsoleBox.bottom();
     }
 
     // Muestra el menu principal de administracion de usuarios.
     public void showMenu() {
-        showTitle("ADMINISTRACION DE USUARIOS");
-
-        System.out.println("1. Registrar empleado");
-        System.out.println("2. Listar usuarios");
-        System.out.println("3. Buscar usuario por correo");
-        System.out.println("4. Cambiar rol de usuario");
-        System.out.println("5. Activar cuenta");
-        System.out.println("6. Desactivar cuenta");
-        System.out.println("0. Volver al menu principal");
-        System.out.println(LINE);
+        System.out.println();
+        ConsoleBox.top();
+        ConsoleBox.empty();
+        ConsoleBox.centered("FRESCURA TOTAL");
+        ConsoleBox.centered("ADMINISTRACION DE USUARIOS");
+        ConsoleBox.empty();
+        ConsoleBox.divider();
+        ConsoleBox.left("[1]  Registrar empleado");
+        ConsoleBox.left("[2]  Listar usuarios");
+        ConsoleBox.left("[3]  Buscar usuario por correo");
+        ConsoleBox.left("[4]  Cambiar rol de usuario");
+        ConsoleBox.left("[5]  Activar cuenta");
+        ConsoleBox.left("[6]  Desactivar cuenta");
+        ConsoleBox.empty();
+        ConsoleBox.left("[0]  Volver al menu principal");
+        ConsoleBox.bottom();
     }
 
     // Solicita una opcion del menu.
@@ -85,40 +80,22 @@ public class UserConsoleView {
 
     // Solicita el nombre del empleado.
     public String readName() {
-        System.out.print("Nombre completo: ");
-
-        if (!scanner.hasNextLine()) {
-            throw new NoSuchElementException("Entrada cerrada.");
-        }
-
-        return scanner.nextLine().trim();
+        return readTextOrCancel("Nombre completo", true);
     }
 
     // Solicita el correo electronico.
     public String readEmail() {
-        System.out.print("Correo electronico: ");
-
-        if (!scanner.hasNextLine()) {
-            throw new NoSuchElementException("Entrada cerrada.");
-        }
-
-        return scanner.nextLine().trim();
+        return readTextOrCancel("Correo electronico", true);
     }
 
     // Solicita la contrasena del empleado.
     public String readPassword() {
-        System.out.print("Contrasena: ");
-
-        if (!scanner.hasNextLine()) {
-            throw new NoSuchElementException("Entrada cerrada.");
-        }
-
-        return scanner.nextLine();
+        return readTextOrCancel("Contrasena", false);
     }
 
     // Solicita el ID de un usuario.
     public int readUserId() {
-        return readInt("ID del usuario: ");
+        return readIntOrCancel("ID del usuario");
     }
 
     // Muestra los roles disponibles y solicita uno.
@@ -135,18 +112,12 @@ public class UserConsoleView {
                 System.out.println(id + ". " + name)
         );
 
-        return readInt("Seleccione el ID del rol: ");
+        return readIntOrCancel("Seleccione el ID del rol");
     }
 
     // Solicita el correo para buscar un usuario.
     public String readSearchEmail() {
-        System.out.print("Correo del usuario que desea buscar: ");
-
-        if (!scanner.hasNextLine()) {
-            throw new NoSuchElementException("Entrada cerrada.");
-        }
-
-        return scanner.nextLine().trim();
+        return readTextOrCancel("Correo del usuario que desea buscar", true);
     }
 
     // Muestra la informacion de un usuario.
@@ -203,13 +174,7 @@ public class UserConsoleView {
     // Solicita confirmacion antes de realizar una operacion.
     public boolean confirm(String message) {
 
-        System.out.print(message + " (S/N): ");
-
-        if (!scanner.hasNextLine()) {
-            throw new NoSuchElementException("Entrada cerrada.");
-        }
-
-        String answer = scanner.nextLine().trim();
+        String answer = ConsoleScreen.readLine(scanner, message + " (S/N): ");
 
         return answer.equalsIgnoreCase("S");
     }
@@ -231,18 +196,40 @@ public class UserConsoleView {
         System.out.println("[ERROR] " + message);
     }
 
+    // Recuerda que en cualquier dato se puede escribir 0 para regresar.
+    public void showReturnHint() {
+        System.out.println("Escriba 0 en cualquier dato para volver al menu de usuarios.");
+        System.out.println();
+    }
+
+    // Lee un texto. Si la persona escribe 0 se cancela la operacion.
+    private String readTextOrCancel(String prompt, boolean trim) {
+        String value = ConsoleScreen.readRawLine(scanner, prompt + " (0 para volver): ");
+
+        if ("0".equals(value.trim())) {
+            throw new OperationCancelledException();
+        }
+
+        return trim ? value.trim() : value;
+    }
+
+    // Lee un numero entero. Si la persona escribe 0 se cancela la operacion.
+    private int readIntOrCancel(String prompt) {
+        int value = readInt(prompt + " (0 para volver): ");
+
+        if (value == 0) {
+            throw new OperationCancelledException();
+        }
+
+        return value;
+    }
+
     // Lee un numero entero y controla entradas incorrectas.
     private int readInt(String message) {
 
         while (true) {
 
-            System.out.print(message);
-
-            if (!scanner.hasNextLine()) {
-                throw new NoSuchElementException("Entrada cerrada.");
-            }
-
-            String value = scanner.nextLine().trim();
+            String value = ConsoleScreen.readLine(scanner, message);
 
             try {
                 return Integer.parseInt(value);

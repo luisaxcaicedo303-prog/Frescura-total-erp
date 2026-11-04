@@ -1,11 +1,11 @@
 
 package com.frescuratotal.erp.inventory.view;
 
+import com.frescuratotal.erp.common.view.ConsoleScreen;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.NoSuchElementException;
 import java.util.Scanner;
 import java.util.function.Predicate;
 
@@ -42,28 +42,12 @@ public class InventoryConsoleView {
     // Limpia la pantalla antes de mostrar una nueva pantalla. En NetBeans desplaza
     // el contenido anterior.
     public void clearConsole() {
-
-        if (System.console() != null) {
-            System.out.print("\033[H\033[2J");
-            System.out.flush();
-        } else {
-            // Alternativa para la ventana Output de NetBeans.
-            for (int i = 0; i < 60; i++) {
-                System.out.println();
-            }
-        }
+        ConsoleScreen.clear();
     }
 
     // Espera que el usuario presione ENTER.
     public void pause() {
-        System.out.println();
-        System.out.print("  Presione ENTER para continuar...");
-
-        if (!scanner.hasNextLine()) {
-            throw new NoSuchElementException("Entrada cerrada.");
-        }
-
-        scanner.nextLine();
+        ConsoleScreen.pause(scanner);
     }
 
     // ------------------------------------------------------------ menu principal
@@ -305,11 +289,7 @@ public class InventoryConsoleView {
             System.out.print(prompt + ": ");
         }
 
-        if (!scanner.hasNextLine()) {
-            throw new NoSuchElementException("Entrada cerrada.");
-        }
-
-        return scanner.nextLine().trim();
+        return ConsoleScreen.readLine(scanner, "");
     }
 
     public int readInt(String prompt) {

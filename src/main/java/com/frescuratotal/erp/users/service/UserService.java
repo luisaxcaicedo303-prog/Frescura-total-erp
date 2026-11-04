@@ -19,7 +19,12 @@ public class UserService {
     private final UserDAO userDAO;
 
     public UserService() {
-        this.userDAO = new UserDAO();
+        this(new UserDAO());
+    }
+
+    // el DAO llega desde afuera para poder probar con datos simulados
+    public UserService(UserDAO userDAO) {
+        this.userDAO = java.util.Objects.requireNonNull(userDAO);
     }
 
     // Valida las credenciales y devuelve el usuario si son correctas.

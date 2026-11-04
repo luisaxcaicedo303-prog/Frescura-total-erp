@@ -1,6 +1,7 @@
 
 package com.frescuratotal.erp.users.view;
 
+import com.frescuratotal.erp.common.view.ConsoleScreen;
 import com.frescuratotal.erp.common.view.ConsoleBox;
 import java.util.Arrays;
 import java.util.NoSuchElementException;
@@ -27,28 +28,12 @@ public class LoginView {
 
     // Limpia la pantalla antes de mostrar el inicio de sesion.
     public void clearConsole() {
-
-        if (System.console() != null) {
-            System.out.print("\033[H\033[2J");
-            System.out.flush();
-        } else {
-            // Alternativa para la ventana Output de NetBeans.
-            for (int i = 0; i < 60; i++) {
-                System.out.println();
-            }
-        }
+        ConsoleScreen.clear();
     }
 
     // Espera que el usuario presione ENTER.
     public void pause() {
-        System.out.println();
-        System.out.print("  Presione ENTER para continuar...");
-
-        if (!scanner.hasNextLine()) {
-            throw new NoSuchElementException("Entrada cerrada.");
-        }
-
-        scanner.nextLine();
+        ConsoleScreen.pause(scanner);
     }
 
     // cuadro de inicio de sesion
@@ -68,13 +53,7 @@ public class LoginView {
 
     // pide el correo (0 para salir)
     public String readEmail() {
-        System.out.print("  Correo electronico (0 para salir): ");
-
-        if (!scanner.hasNextLine()) {
-            throw new NoSuchElementException("Entrada cerrada.");
-        }
-
-        return scanner.nextLine().trim();
+        return ConsoleScreen.readLine(scanner, "  Correo electronico (0 para salir): ");
     }
 
     // pide la contrasena sin mostrarla si hay consola real
@@ -95,13 +74,7 @@ public class LoginView {
             return password;
         }
 
-        System.out.print("  Contrasena: ");
-
-        if (!scanner.hasNextLine()) {
-            throw new NoSuchElementException("Entrada cerrada.");
-        }
-
-        return scanner.nextLine();
+        return ConsoleScreen.readRawLine(scanner, "  Contrasena: ");
     }
 
     public void showError(String message) {

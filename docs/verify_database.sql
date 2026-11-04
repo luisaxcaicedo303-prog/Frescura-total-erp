@@ -108,7 +108,7 @@ SELECT a.id_asignacion FROM asignaciones_entrega a
 JOIN vehiculos v ON v.id_vehiculo = a.id_vehiculo JOIN conductores c ON c.id_conductor = a.id_conductor
 WHERE v.estado <> 'Activo' OR c.activo = FALSE;
 
--- 15. Resumen de conteos (debe dar 50 en proveedores, productos, clientes, lotes y facturas; 53 ventas)
+-- 15. Resumen de conteos (debe dar 50 en proveedores, productos, clientes y facturas; 56 lotes; 53 ventas)
 SELECT 'proveedores' AS tabla, COUNT(*) AS total FROM proveedores
 UNION ALL SELECT 'productos', COUNT(*) FROM productos
 UNION ALL SELECT 'clientes', COUNT(*) FROM clientes
@@ -116,19 +116,19 @@ UNION ALL SELECT 'lotes_inventario', COUNT(*) FROM lotes_inventario
 UNION ALL SELECT 'ventas', COUNT(*) FROM ventas
 UNION ALL SELECT 'facturas', COUNT(*) FROM facturas;
 
--- 10. Bodega: el texto pasillo/estante de cada lote debe coincidir con el estante al que apunta id_estante
+-- 16. Bodega: el texto pasillo/estante de cada lote debe coincidir con el estante al que apunta id_estante
 SELECT l.id_lote FROM lotes_inventario l
 JOIN estantes_bodega e ON e.id_estante = l.id_estante
 JOIN pasillos_bodega p ON p.id_pasillo = e.id_pasillo
 WHERE l.pasillo <> p.codigo OR l.estante <> e.codigo;
 
--- 11. Bodega: ningún estante puede tener más posiciones ocupadas que su capacidad
+-- 17. Bodega: ningún estante puede tener más posiciones ocupadas que su capacidad
 SELECT e.id_estante FROM estantes_bodega e
 JOIN lotes_inventario l ON l.id_estante = e.id_estante
 GROUP BY e.id_estante, e.capacidad_posiciones
 HAVING SUM(l.posiciones_ocupadas) > e.capacidad_posiciones;
 
--- 12. Bodega: el lote debe estar en un pasillo de la sección que corresponde a la categoría de su producto
+-- 18. Bodega: el lote debe estar en un pasillo de la sección que corresponde a la categoría de su producto
 SELECT l.id_lote FROM lotes_inventario l
 JOIN productos pr ON pr.id_producto = l.id_producto
 JOIN categorias_producto c ON c.id_categoria = pr.id_categoria
@@ -138,3 +138,18 @@ JOIN secciones_bodega s ON s.id_seccion = p.id_seccion
 WHERE LOWER(c.nombre) <> LOWER(s.nombre)
   AND NOT (c.nombre = 'Panaderia' AND s.nombre = 'Panadería')
   AND NOT (c.nombre = 'Lacteos' AND s.nombre = 'Lácteos');
+-- 19. Ventas: la tasa de IVA de cada detalle debe ser la tasa de la categoría del producto vendido
+SELECT d.id_detalle FROM detalles_venta d
+JOIN lotes_inventario l ON l.id_lote = d.id_lote
+JOIN productos p ON p.id_producto = l.id_producto
+JOIN categorias_producto c ON c.id_categoria = p.id_categoria
+WHERE d.tasa_impuesto <> c.tasa_iva;
+
+-- 20. Clientes: el documento con dígito de verificación (guion) debe ser NIT
+SELECT id_cliente FROM clientes WHERE documento LIKE '%-%' AND tipo_documento <> 'NIT';
+
+-- 21. Facturas: el QR guarda el texto de simulación con el número y el CUFE de la factura
+SELECT id_factura FROM facturas
+WHERE enlace_qr NOT LIKE 'SIMULACION ACADEMICA%'
+   OR enlace_qr NOT LIKE CONCAT('%', numero_factura, '%')
+   OR enlace_qr NOT LIKE CONCAT('%', cufe);

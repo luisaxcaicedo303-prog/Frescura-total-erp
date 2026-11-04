@@ -1,10 +1,10 @@
 package com.frescuratotal.erp.suppliers.view;
 
+import com.frescuratotal.erp.common.view.ConsoleScreen;
 import com.frescuratotal.erp.common.view.ConsoleBox;
 import com.frescuratotal.erp.suppliers.model.Supplier;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
-import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Scanner;
 
@@ -32,37 +32,17 @@ public class SupplierConsoleView {
 
     // Limpia la pantalla (en NetBeans desplaza el contenido anterior).
     public void clearConsole() {
-        if (System.console() != null) {
-            System.out.print("\033[H\033[2J");
-            System.out.flush();
-        } else {
-            for (int i = 0; i < 60; i++) {
-                System.out.println();
-            }
-        }
+        ConsoleScreen.clear();
     }
 
     // Espera ENTER para que el usuario alcance a leer el resultado.
     public void pause() {
-        System.out.println();
-        System.out.print("  Presione ENTER para continuar...");
-
-        if (!scanner.hasNextLine()) {
-            throw new NoSuchElementException("Entrada cerrada.");
-        }
-
-        scanner.nextLine();
+        ConsoleScreen.pause(scanner);
     }
 
     // Muestra un mensaje y devuelve lo que escribe el usuario.
     public String readLine(String prompt) {
-        System.out.print(prompt);
-
-        if (!scanner.hasNextLine()) {
-            throw new NoSuchElementException("Entrada cerrada.");
-        }
-
-        return scanner.nextLine().trim();
+        return ConsoleScreen.readLine(scanner, prompt);
     }
 
     // ------------------------------------------------------------ menus

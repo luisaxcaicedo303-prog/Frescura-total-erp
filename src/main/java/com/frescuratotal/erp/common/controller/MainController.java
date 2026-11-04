@@ -9,6 +9,8 @@ import com.frescuratotal.erp.inventory.service.InventoryService;
 import com.frescuratotal.erp.inventory.service.DailyExpirationScheduler;
 import com.frescuratotal.erp.inventory.service.LotExpirationService;
 import com.frescuratotal.erp.inventory.view.InventoryConsoleView;
+import com.frescuratotal.erp.logistics.controller.LogisticsModuleController;
+import com.frescuratotal.erp.sales.controller.SalesModuleController;
 import com.frescuratotal.erp.suppliers.controller.SupplierModuleController;
 import com.frescuratotal.erp.users.controller.AuthController;
 import com.frescuratotal.erp.users.controller.UserController;
@@ -163,17 +165,9 @@ public class MainController {
 
             case 2 -> new SupplierModuleController(scanner, user).start();
 
-            case 3 -> {
-                view.clearConsole();
-                view.showNotAvailable("Ventas y Facturacion");
-                view.pause();
-            }
+            case 3 -> new SalesModuleController(scanner, user).start();
 
-            case 4 -> {
-                view.clearConsole();
-                view.showNotAvailable("Logistica y Entregas");
-                view.pause();
-            }
+            case 4 -> new LogisticsModuleController(scanner, user).start();
 
             case 5 -> new UserController(new UserConsoleView(scanner)).start();
 

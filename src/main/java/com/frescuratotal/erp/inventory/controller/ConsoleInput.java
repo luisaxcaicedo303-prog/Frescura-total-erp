@@ -1,26 +1,40 @@
 package com.frescuratotal.erp.inventory.controller;
 
-import com.frescuratotal.erp.common.OperationCancelledException;
+import com.frescuratotal.erp.common.controller.CancellableInput;
 import com.frescuratotal.erp.inventory.view.InventoryConsoleView;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
-import java.time.format.DateTimeParseException;
 import java.util.Objects;
 
 /**
  * PROCESO: Lee y revisa lo que la persona escribe en el modulo de
  * inventario (texto, numeros, fechas y si/no). Si escribe 0 se cancela la
- * operacion.
+ * operacion. Las lecturas comunes vienen de CancellableInput.
  *
  * @author LUISA CAICEDO
  */
-public class ConsoleInput {
+public class ConsoleInput extends CancellableInput {
 
     private final InventoryConsoleView view;
 
     public ConsoleInput(InventoryConsoleView view) {
         this.view = Objects.requireNonNull(view);
+    }
+
+    // la vista de inventario agrega ": " al leer
+    @Override
+    protected String ask(String fullPrompt) {
+        return view.readLine(fullPrompt);
+    }
+
+    @Override
+    protected String prompt(String text, String hint) {
+        return text + " (" + hint + ")";
+    }
+
+    @Override
+    protected void error(String message) {
+        view.showError(message);
     }
 
     public void showReturnOption() {
@@ -29,63 +43,14 @@ public class ConsoleInput {
         view.showMessage("");
     }
 
-    public String readRequiredText(String prompt) {
-        while (true) {
-            String value = view.readLine(prompt + " (0 para volver)");
-            if ("0".equals(value)) throw new OperationCancelledException();
-            if (!value.isEmpty()) return value;
-            view.showError("Este dato es obligatorio.");
-        }
-    }
-
+    // Texto opcional: Enter lo omite.
     public String readOptionalText(String prompt) {
-        String value = view.readLine(prompt + " (Enter para omitir, 0 para volver)");
-        if ("0".equals(value)) throw new OperationCancelledException();
-        return value.isEmpty() ? null : value;
+        return readOptionalText(prompt, "omitir");
     }
 
-    public int readInt(String prompt) {
-        while (true) {
-            String value = view.readLine(prompt + " (0 para volver)");
-            if ("0".equals(value)) throw new OperationCancelledException();
-
-            try {
-                return Integer.parseInt(value);
-            } catch (NumberFormatException e) {
-                view.showError("Escriba un numero entero valido.");
-            }
-        }
-    }
-
+    // Decimal mayor que cero (cantidades y precios).
     public BigDecimal readDecimal(String prompt) {
-        while (true) {
-            String value = view.readLine(prompt + " (0 para volver)");
-            if ("0".equals(value)) throw new OperationCancelledException();
-
-            try {
-                BigDecimal number = new BigDecimal(value.replace(',', '.'));
-                if (number.compareTo(BigDecimal.ZERO) <= 0) {
-                    view.showError("El valor debe ser mayor que cero.");
-                    continue;
-                }
-                return number;
-            } catch (NumberFormatException e) {
-                view.showError("Escriba un numero valido (ejemplo: 25.5).");
-            }
-        }
-    }
-
-    public LocalDate readDate(String prompt) {
-        while (true) {
-            String value = view.readLine(prompt + " (0 para volver)");
-            if ("0".equals(value)) throw new OperationCancelledException();
-
-            try {
-                return LocalDate.parse(value);
-            } catch (DateTimeParseException e) {
-                view.showError("Fecha invalida. Use el formato AAAA-MM-DD (ejemplo: 2026-12-31).");
-            }
-        }
+        return readPositiveDecimal(prompt);
     }
 
     // Solicita confirmacion antes de ejecutar una operacion que modifica datos.

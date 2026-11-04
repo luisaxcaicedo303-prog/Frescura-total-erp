@@ -36,6 +36,20 @@
             <version>0.4</version>
         </dependency>
 
+        <!-- Apache PDFBox: representacion grafica de la factura en PDF (modulo de ventas) -->
+        <dependency>
+            <groupId>org.apache.pdfbox</groupId>
+            <artifactId>pdfbox</artifactId>
+            <version>2.0.32</version>
+        </dependency>
+
+        <!-- ZXing: codigo QR de la factura (modulo de ventas) -->
+        <dependency>
+            <groupId>com.google.zxing</groupId>
+            <artifactId>core</artifactId>
+            <version>3.5.3</version>
+        </dependency>
+
         <!-- JUnit 5: pruebas automatizadas -->
         <dependency>
             <groupId>org.junit.jupiter</groupId>

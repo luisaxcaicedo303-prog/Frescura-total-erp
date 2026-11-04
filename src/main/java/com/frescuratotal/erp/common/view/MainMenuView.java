@@ -5,7 +5,6 @@ package com.frescuratotal.erp.common.view;
 import com.frescuratotal.erp.inventory.model.Lot;
 import com.frescuratotal.erp.users.model.User;
 import java.util.List;
-import java.util.NoSuchElementException;
 import java.util.Scanner;
 
 /**
@@ -29,28 +28,12 @@ public class MainMenuView {
 
     // Limpia la pantalla de la consola.
     public void clearConsole() {
-
-        if (System.console() != null) {
-            System.out.print("\033[H\033[2J");
-            System.out.flush();
-        } else {
-            // Alternativa para la ventana Output de NetBeans.
-            for (int i = 0; i < 60; i++) {
-                System.out.println();
-            }
-        }
+        ConsoleScreen.clear();
     }
 
     // Espera que el usuario presione ENTER.
     public void pause() {
-        System.out.println();
-        System.out.print("  Presione ENTER para continuar...");
-
-        if (!scanner.hasNextLine()) {
-            throw new NoSuchElementException("Entrada cerrada.");
-        }
-
-        scanner.nextLine();
+        ConsoleScreen.pause(scanner);
     }
 
     // Cuadro de bienvenida.
@@ -119,14 +102,10 @@ public class MainMenuView {
         ConsoleBox.bottom();
 
         while (true) {
-            System.out.print("  Seleccione una opcion: ");
-
-            if (!scanner.hasNextLine()) {
-                throw new NoSuchElementException("Entrada cerrada.");
-            }
+            String value = ConsoleScreen.readLine(scanner, "  Seleccione una opcion: ");
 
             try {
-                return Integer.parseInt(scanner.nextLine().trim());
+                return Integer.parseInt(value);
 
             } catch (NumberFormatException e) {
                 System.out.println("  [ERROR] Escriba un numero entero valido.");

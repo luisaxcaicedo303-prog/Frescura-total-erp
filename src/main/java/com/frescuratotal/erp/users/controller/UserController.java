@@ -1,6 +1,7 @@
 
 package com.frescuratotal.erp.users.controller;
 
+import com.frescuratotal.erp.common.OperationCancelledException;
 import com.frescuratotal.erp.users.service.UserService;
 import com.frescuratotal.erp.users.view.UserConsoleView;
 import java.sql.SQLException;
@@ -47,6 +48,10 @@ public class UserController {
             view.clearConsole();
 
             try {
+                if (option >= 1 && option <= 6 && option != 2) {
+                    view.showReturnHint();
+                }
+
                 switch (option) {
                     case 1 -> registerUser();
                     case 2 -> view.showUsers(userService.findAllUsers());
@@ -56,6 +61,9 @@ public class UserController {
                     case 6 -> changeUserStatus(false);
                     default -> view.showError("Opcion no valida.");
                 }
+
+            } catch (OperationCancelledException e) {
+                view.showMessage("Operacion cancelada. Regresando al menu de usuarios.");
 
             } catch (IllegalArgumentException | IllegalStateException e) {
                 view.showError(e.getMessage());
